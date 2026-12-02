@@ -78,39 +78,23 @@ button:disabled{opacity:.5;cursor:progress}
 #resume.visible{display:block}
 
 .plateau{display:flex;flex-direction:column;align-items:center;gap:28px}
-/* Verso : les aides mobilisables, une aide par bandeau */
-.verso h2{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0 0 6px}
-.verso .chapeau{font-size:13px;color:#4a4a4a;margin:0 0 16px;line-height:1.5}
-.aide{padding:4px 0 12px;border-bottom:1px solid #e3e3e3;margin-bottom:14px;break-inside:avoid;page-break-inside:avoid}
-.aide:last-of-type{border-bottom:0}
-.aide-tete{display:grid;grid-template-columns:26px 1fr 200px;gap:0 12px;align-items:start;margin-bottom:10px}
-.pastille{width:24px;height:24px;border-radius:50%;background:#3a2dc2;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
-.verso .aide h3{font-size:16px;font-weight:700;margin:1px 0 1px}
+/* Verso : les aides financières, une carte par aide */
 .verso{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .verso a{color:inherit;text-decoration:none}
-.aide .qui{font-size:11.5px;color:#6b6b6b;margin:0}
-.aide .cle{background:#efedfc;border-left:3px solid #3a2dc2;padding:7px 12px 8px}
-.aide .cle b{display:block;color:#3a2dc2;font-size:16px;line-height:1.2}
-.aide .cle span{display:block;font-size:10.5px;color:#4a4a4a;line-height:1.35;margin-top:2px}
-.aide .couvre{font-size:12.5px;line-height:1.5;color:#29293a;margin:0 0 10px 38px}
-.colonnes{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-left:38px}
-.colonnes h4{font-size:10px;font-weight:700;color:#3a2dc2;letter-spacing:.06em;text-transform:uppercase;margin:0 0 5px}
-.colonnes ul,.colonnes ol{margin:0;padding-left:16px;font-size:12px;line-height:1.45;color:#29293a}
-.colonnes li{margin:0 0 4px}
-.colonnes ol li::marker{color:#3a2dc2;font-weight:700}
-.bareme{margin:8px 0 0 38px}
-.bareme .t{font-size:11px;font-weight:700;color:#4a4a4a;margin-bottom:4px}
-.bareme .cases{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.bareme .cases div{background:#efedfc;padding:5px 9px;display:flex;justify-content:space-between;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
-.bareme .cases div span:first-child{color:#3a2dc2}
-.aide .liens{font-size:10.5px;color:#7a7a7a;margin:8px 0 0 38px}
-.accompagnement{background:#efedfc;padding:10px 14px;font-size:12.5px;color:#29293a;margin:4px 0 10px}
+.v-bandeau{background:#efedfc;border-left:5px solid #3a2dc2;padding:14px 22px 16px;margin-bottom:16px}
+.verso .v-bandeau h2{font-size:27px;font-weight:700;color:#3a2dc2;margin:0 0 4px;letter-spacing:-.01em}
+.v-bandeau p{margin:0;font-size:14.5px;color:#4d4d54}
+.verso .chapeau{font-size:12.8px;color:#4d4d54;line-height:1.5;margin:0 0 18px}
+.carte{display:grid;grid-template-columns:60px 1fr;gap:0 14px;border:1px solid #d9d9d9;padding:16px 18px 14px 14px;margin-bottom:15px;break-inside:avoid;page-break-inside:avoid}
+.v-icone{width:58px;height:58px;border-radius:50%;background:#efedfc;color:#3a2dc2;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.v-icone svg{width:30px;height:30px;stroke:#3a2dc2;stroke-width:2.1;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.verso .carte h3{font-size:18px;font-weight:700;margin:2px 0 2px}
+.carte .sous{font-size:12px;font-style:italic;color:#7a7a7a;margin:0 0 9px}
+.carte p.l{font-size:12.5px;line-height:1.45;color:#4d4d54;margin:0 0 6px}
+.carte p.l b{color:#3a2dc2}
+.v-acc{font-size:12.5px;font-weight:700;margin:6px 0 8px}
 .verso .avert{font-size:10px;color:#7a7a7a;font-style:italic;line-height:1.45;margin:0}
-@media (max-width:560px){
-  .aide-tete{grid-template-columns:26px 1fr}.aide .cle{grid-column:2;margin-top:8px}
-  .colonnes{grid-template-columns:1fr;margin-left:0}.aide .couvre,.bareme,.aide .liens{margin-left:0}
-  .bareme .cases{grid-template-columns:1fr 1fr}
-}
+@media (max-width:560px){.carte{grid-template-columns:1fr}.v-icone{margin-bottom:8px}}
 .feuille{background:var(--papier);color:#111;width:100%;max-width:794px;padding:52px 58px 60px;border-radius:3px;box-shadow:var(--ombre)}
 .feuille .logo{width:86px;height:86px;border-radius:50%;display:block;margin-bottom:26px}
 .bandeau{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-bottom:4px}
@@ -180,22 +164,15 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
   .par-personne{font-size:12.5px;margin:6px 0 0}
   .plateau{display:block}
   .verso{break-before:page;page-break-before:always}
-  .verso h2{font-size:18px;margin:0 0 4px}
-  .verso .chapeau{font-size:10px;margin:0 0 9px}
-  .aide{padding:2px 0 7px;margin-bottom:8px}
-  .aide-tete{grid-template-columns:20px 1fr 150px;gap:0 9px;margin-bottom:6px}
-  .pastille{width:19px;height:19px;font-size:10px}
-  .verso .aide h3{font-size:12.5px}.aide .qui{font-size:8.5px}
-  .aide .cle{padding:4px 9px 5px}.aide .cle b{font-size:12px}.aide .cle span{font-size:8px}
-  .aide .couvre{font-size:10px;margin:0 0 6px 29px}
-  .colonnes{margin-left:29px;gap:0 16px}
-  .colonnes h4{font-size:7.5px;margin-bottom:3px}
-  .colonnes ul,.colonnes ol{font-size:9.7px;padding-left:13px}
-  .colonnes li{margin-bottom:2px}
-  .bareme{margin:5px 0 0 29px}.bareme .t{font-size:8.5px}.bareme .cases div{font-size:9.3px;padding:3px 7px}
-  .aide .liens{font-size:8px;margin:5px 0 0 29px}
-  .accompagnement{font-size:10px;padding:7px 10px}
-  .verso .avert{font-size:8px}
+  .v-bandeau{padding:9px 16px 11px;margin-bottom:10px}
+  .verso .v-bandeau h2{font-size:19px}.v-bandeau p{font-size:10.5px}
+  .verso .chapeau{font-size:9.8px;margin:0 0 11px}
+  .carte{grid-template-columns:44px 1fr;gap:0 11px;padding:11px 13px 9px 11px;margin-bottom:10px}
+  .v-icone{width:42px;height:42px;font-size:12px}.v-icone svg{width:22px;height:22px}
+  .verso .carte h3{font-size:13.5px}.carte .sous{font-size:9px;margin-bottom:6px}
+  .carte p.l{font-size:9.6px;margin-bottom:4px}
+  .v-acc{font-size:9.6px}
+  .verso .avert{font-size:7.6px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -373,7 +350,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
     <div class="champ"><label for="commercial">Émis par</label><select id="commercial"></select></div>
     <label class="bascule" id="lbl-verso">
       <input type="checkbox" id="avecVerso" checked>
-      <span>Joindre la page des aides (APL/ALS, crédit d'impôt, APA)</span>
+      <span>Joindre la page des aides financières (crédit d'impôt, aide au logement, APA)</span>
     </label>
   </fieldset>
 
@@ -412,79 +389,44 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
   </article>
 
   <article class="feuille verso" id="verso">
-    <h2>Les aides qui peuvent alléger votre reste à charge</h2>
-    <p class="chapeau">Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'aide au logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.</p>
+    <div class="v-bandeau"><h2>Les aides financières</h2><p>pour alléger votre reste à charge en maison partagée</p></div>
+    <p class="chapeau">Trois dispositifs cumulables. Le crédit d'impôt, ouvert à tous, est déjà déduit au recto ; l'aide au logement et l'APA à domicile dépendent de votre situation et peuvent encore réduire votre reste à charge.</p>
 
-    <section class="aide">
-      <div class="aide-tete">
-        <span class="pastille">1</span>
-        <div><h3>L'aide au logement (APL ou ALS)</h3><p class="qui">Versée par la Caf, ou par la MSA pour le régime agricole</p></div>
-        <div class="cle"><b>Une partie du loyer</b><span>selon vos ressources</span></div>
+    <section class="carte">
+      <div class="v-icone">50 %</div>
+      <div>
+        <h3>Crédit d'impôt de 50 %</h3>
+        <p class="sous">Sur votre forfait d'accompagnement · déjà déduit au recto</p>
+        <p class="l"><b>Pour qui ?</b> Tous, imposables ou non, sans condition de ressources ni d'autonomie.</p>
+        <p class="l"><b>Combien ?</b> 50 % du forfait, dans la limite de 562,50 € par mois pour une personne seule et de 625 € par mois pour un couple du même foyer fiscal.</p>
+        <p class="l"><b>Démarche :</b> chaque printemps, reportez sur votre déclaration de revenus le montant de l'attestation fiscale que nous vous adressons. Dès la deuxième année, un acompte de 60 % est versé en janvier.</p>
       </div>
-      <p class="couvre">Elle prend en charge une partie de votre loyer. En maison partagée, chaque colocataire la demande pour son propre compte, sur sa part de loyer.</p>
-      <div class="colonnes">
-        <div><h4>Conditions</h4><ul>
-          <li>Résidence principale, occupée au moins 8 mois par an : les courts séjours n'y ouvrent pas droit.</li>
-          <li>Ressources des 12 derniers mois sous des plafonds qui dépendent du foyer et de la commune.</li>
-        </ul></div>
-        <div><h4>Démarche</h4><ol>
-          <li>Faites une simulation sur caf.fr (ou msa.fr).</li>
-          <li>Déposez la demande en ligne dès la signature du contrat, avec l'attestation de loyer que nous vous remettons.</li>
-          <li>L'aide est versée chaque mois après instruction, comptez environ 5 à 6 semaines.</li>
-        </ol></div>
-      </div>
-      <p class="liens"><a href="https://www.caf.fr">caf.fr</a> · <a href="https://www.msa.fr">msa.fr</a> · <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1280">service-public.gouv.fr/particuliers/vosdroits/F1280</a></p>
     </section>
 
-    <section class="aide">
-      <div class="aide-tete">
-        <span class="pastille">2</span>
-        <div><h3>Le crédit d'impôt services à la personne</h3><p class="qui">Accordé par l'administration fiscale, sans condition de ressources ni d'autonomie</p></div>
-        <div class="cle"><b>50 % du forfait</b><span>d'accompagnement, dans la limite de plafonds annuels</span></div>
+    <section class="carte">
+      <div class="v-icone"><svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M -11 1 L 0 -9 L 11 1 M -8 -1 L -8 10 L 8 10 L 8 -1 M -3 10 L -3 4 L 3 4 L 3 10"/></svg></div>
+      <div>
+        <h3>Aide au logement (APL ou ALS)</h3>
+        <p class="sous">Sur votre loyer</p>
+        <p class="l"><b>Pour qui ?</b> Chaque colocataire éligible, pour sa part de loyer, selon ses ressources, dans sa résidence principale (au moins 8 mois par an).</p>
+        <p class="l"><b>Qui la verse ?</b> La Caf, ou la MSA pour le régime agricole.</p>
+        <p class="l"><b>Démarche :</b> simulation puis demande sur caf.fr (ou msa.fr) dès la signature du contrat, avec l'attestation de loyer que nous vous remettons. Versement environ 5 à 6 semaines après.</p>
       </div>
-      <p class="couvre">L'État vous rembourse la moitié du forfait d'aide et d'accompagnement payé dans l'année, que vous soyez imposable ou non. Ouvert à tous, il est déjà déduit de votre reste à charge au recto. Le loyer, les charges et les courses n'entrent pas dans le calcul.</p>
-      <div class="colonnes">
-        <div><h4>Conditions</h4><ul>
-          <li>Dépenses retenues jusqu'à 12 000 € par an, plus 1 500 € par membre du foyer de plus de 65 ans, dans la limite de 15 000 € (20 000 € en cas d'invalidité, sous conditions).</li>
-          <li>Plafond mensualisé du crédit : 562,50 € par mois pour une personne seule (6 750 € par an), 625 € par mois pour un couple du même foyer fiscal (7 500 € par an).</li>
-          <li>Les sommes prises en charge par l'APA sont déduites des dépenses retenues.</li>
-        </ul></div>
-        <div><h4>Démarche</h4><ol>
-          <li>Nous vous adressons chaque année l'attestation fiscale.</li>
-          <li>Reportez son montant sur votre déclaration de revenus, au printemps.</li>
-          <li>Après une première année, un acompte de 60 % est versé en janvier, le solde à l'été.</li>
-        </ol></div>
-      </div>
-      <p class="liens"><a href="https://www.impots.gouv.fr/particulier/emploi-domicile">impots.gouv.fr/particulier/emploi-domicile</a> · <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F12">service-public.gouv.fr/particuliers/vosdroits/F12</a></p>
     </section>
 
-    <section class="aide">
-      <div class="aide-tete">
-        <span class="pastille">3</span>
-        <div><h3>L'APA à domicile</h3><p class="qui">Allocation personnalisée d'autonomie, versée par le département</p></div>
-        <div class="cle"><b>Une partie du forfait</b><span>d'accompagnement, selon le plan d'aide fixé par le département</span></div>
+    <section class="carte">
+      <div class="v-icone"><svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M 0 10 C -2 8 -11 3 -11 -3 C -11 -7 -8 -9 -5.5 -9 C -3 -9 -1 -7.5 0 -5.5 C 1 -7.5 3 -9 5.5 -9 C 8 -9 11 -7 11 -3 C 11 3 2 8 0 10 Z"/></svg></div>
+      <div>
+        <h3>APA à domicile</h3>
+        <p class="sous">Sur votre forfait d'accompagnement</p>
+        <p class="l"><b>Pour qui ?</b> Les personnes de 60 ans et plus, évaluées en GIR 1 à 4, dans la continuité de ce qui a pu être mis en place chez vous. Une participation reste à votre charge selon vos revenus.</p>
+        <p class="l"><b>Qui la verse ?</b> Le conseil départemental, soit à vous, qui réglez ensuite les factures du service autonomie à domicile (SAD), soit directement au SAD pour la part prévue au plan d'aide : vous ne réglez alors que votre éventuel reste à charge.</p>
+        <p class="l"><b>Démarche :</b> demande auprès du service autonomie du département, puis visite d'évaluation ; décision sous 2 mois.</p>
       </div>
-      <p class="couvre">La maison Chez Jeannette étant votre domicile, c'est l'APA à domicile qui s'applique, dans la continuité de ce qui a pu être mis en place chez vous. Le département finance une partie du forfait d'aide et d'accompagnement, selon un plan d'aide établi pour vous, et peut le verser au service d'aide à domicile pour réduire directement votre reste à charge.</p>
-      <div class="colonnes">
-        <div><h4>Conditions</h4><ul>
-          <li>Avoir 60 ans ou plus et résider en France de façon stable et régulière.</li>
-          <li>Être évalué en perte d'autonomie GIR 1 à 4 (grille AGGIR) par le département.</li>
-          <li>Pas de condition de ressources, mais une participation financière restant à la charge du senior, selon ses revenus : jusqu'à 90 % du plan d'aide.</li>
-        </ul></div>
-        <div><h4>Démarche</h4><ol>
-          <li>Déposez la demande auprès du service autonomie du département, en ligne ou par formulaire.</li>
-          <li>Une visite d'évaluation fixe le GIR et le plan d'aide.</li>
-          <li>La décision intervient dans un délai de 2 mois.</li>
-        </ol></div>
-      </div>
-      <div class="bareme"><div class="t">Plan d'aide maximum par mois au 1er janvier 2026</div>
-        <div class="cases"><div><span>GIR 1</span><span>2 080,33 €</span></div><div><span>GIR 2</span><span>1 682,30 €</span></div><div><span>GIR 3</span><span>1 215,99 €</span></div><div><span>GIR 4</span><span>811,52 €</span></div></div>
-      </div>
-      <p class="liens"><a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F249">service-public.gouv.fr/particuliers/vosdroits/F249</a> · <a href="https://www.pour-les-personnes-agees.gouv.fr/vivre-a-domicile/aides-financieres/l-apa-a-domicile">pour-les-personnes-agees.gouv.fr</a></p>
     </section>
 
-    <div class="accompagnement">Notre équipe vous accompagne dans ces démarches : nous vous remettons l'attestation de loyer pour la Caf et l'attestation fiscale annuelle.</div>
-    <p class="avert">Informations générales à jour au 27 novembre 2026, données à titre indicatif et sous réserve d'évolution de la réglementation. L'éligibilité et le montant de chaque aide sont déterminés par l'organisme qui la verse, au vu de votre situation personnelle.</p>
+    <p class="v-acc">Notre équipe vous accompagne dans ces démarches : attestation de loyer pour la Caf, attestation fiscale annuelle.</p>
+    <p class="avert">Informations générales à jour au 27 novembre 2026, données à titre indicatif et sous réserve d'évolution de la réglementation. L'éligibilité et le montant de chaque aide sont déterminés par l'organisme qui la verse, au vu de votre situation personnelle. Fiches officielles : <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1280">service-public.gouv.fr F1280</a> (ALS), <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F12">F12</a> (crédit d'impôt), <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F249">F249</a> (APA).</p>
   </article>
 </div>
 </div>

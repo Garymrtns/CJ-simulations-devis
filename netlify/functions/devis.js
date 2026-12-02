@@ -99,70 +99,28 @@ function normalise(d) {
 
 /* --------------------------------------------------------------- le PDF */
 
-// Verso : une aide par bandeau. En tête, ce qu'elle peut rapporter (chiffre clé) ;
-// dessous, les conditions à gauche et la démarche en trois étapes à droite.
+// Page des aides : un bandeau de titre, puis une carte par aide (icône, titre,
+// sous-titre, trois lignes étiquetées). Séjour permanent seulement.
 const VERSO = {
-  titre: "Les aides qui peuvent alléger votre reste à charge",
-  chapeau: "Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'aide au logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.",
+  titre: "Les aides financières",
+  sousTitre: "pour alléger votre reste à charge en maison partagée",
+  chapeau: "Trois dispositifs cumulables. Le crédit d'impôt, ouvert à tous, est déjà déduit au recto ; l'aide au logement et l'APA à domicile dépendent de votre situation et peuvent encore réduire votre reste à charge.",
   aides: [
-    {
-      titre: "L'aide au logement (APL ou ALS)",
-      qui: "Versée par la Caf, ou par la MSA pour le régime agricole",
-      cle: "Une partie du loyer",
-      cleSous: "selon vos ressources",
-      couvre: "Elle prend en charge une partie de votre loyer. En maison partagée, chaque colocataire la demande pour son propre compte, sur sa part de loyer.",
-      conditions: [
-        "Résidence principale, occupée au moins 8 mois par an : les courts séjours n'y ouvrent pas droit.",
-        "Ressources des 12 derniers mois sous des plafonds qui dépendent du foyer et de la commune."
-      ],
-      etapes: [
-        "Faites une simulation sur caf.fr (ou msa.fr).",
-        "Déposez la demande en ligne dès la signature du contrat, avec l'attestation de loyer que nous vous remettons.",
-        "L'aide est versée chaque mois après instruction, comptez environ 5 à 6 semaines."
-      ],
-      liens: "caf.fr · msa.fr · service-public.gouv.fr/particuliers/vosdroits/F1280"
-    },
-    {
-      titre: "Le crédit d'impôt services à la personne",
-      qui: "Accordé par l'administration fiscale, sans condition de ressources ni d'autonomie",
-      cle: "50 % du forfait",
-      cleSous: "d'accompagnement, dans la limite de plafonds annuels",
-      couvre: "L'État vous rembourse la moitié du forfait d'aide et d'accompagnement payé dans l'année, que vous soyez imposable ou non. Ouvert à tous, il est déjà déduit de votre reste à charge au recto. Le loyer, les charges et les courses n'entrent pas dans le calcul.",
-      conditions: [
-        "Dépenses retenues jusqu'à 12 000 € par an, plus 1 500 € par membre du foyer de plus de 65 ans, dans la limite de 15 000 € (20 000 € en cas d'invalidité, sous conditions).",
-        "Plafond mensualisé du crédit : 562,50 € par mois pour une personne seule (6 750 € par an), 625 € par mois pour un couple du même foyer fiscal (7 500 € par an).",
-        "Les sommes prises en charge par l'APA sont déduites des dépenses retenues."
-      ],
-      etapes: [
-        "Nous vous adressons chaque année l'attestation fiscale.",
-        "Reportez son montant sur votre déclaration de revenus, au printemps.",
-        "Après une première année, un acompte de 60 % est versé en janvier, le solde à l'été."
-      ],
-      liens: "impots.gouv.fr/particulier/emploi-domicile · service-public.gouv.fr/particuliers/vosdroits/F12"
-    },
-    {
-      titre: "L'APA à domicile",
-      qui: "Allocation personnalisée d'autonomie, versée par le département",
-      cle: "Une partie du forfait",
-      cleSous: "d'accompagnement, selon le plan d'aide fixé par le département",
-      couvre: "La maison Chez Jeannette étant votre domicile, c'est l'APA à domicile qui s'applique, dans la continuité de ce qui a pu être mis en place chez vous. Le département finance une partie du forfait d'aide et d'accompagnement, selon un plan d'aide établi pour vous, et peut le verser au service d'aide à domicile pour réduire directement votre reste à charge.",
-      conditions: [
-        "Avoir 60 ans ou plus et résider en France de façon stable et régulière.",
-        "Être évalué en perte d'autonomie GIR 1 à 4 (grille AGGIR) par le département.",
-        "Pas de condition de ressources, mais une participation financière restant à la charge du senior, selon ses revenus : jusqu'à 90 % du plan d'aide."
-      ],
-      bareme: { titre: "Plan d'aide maximum par mois au 1er janvier 2026",
-        cases: [["GIR 1", "2 080,33 €"], ["GIR 2", "1 682,30 €"], ["GIR 3", "1 215,99 €"], ["GIR 4", "811,52 €"]] },
-      etapes: [
-        "Déposez la demande auprès du service autonomie du département, en ligne ou par formulaire.",
-        "Une visite d'évaluation fixe le GIR et le plan d'aide.",
-        "La décision intervient dans un délai de 2 mois."
-      ],
-      liens: "service-public.gouv.fr/particuliers/vosdroits/F249 · pour-les-personnes-agees.gouv.fr"
-    }
+    { icone: "ci", titre: "Crédit d'impôt de 50 %", sous: "Sur votre forfait d'accompagnement · déjà déduit au recto",
+      lignes: [["Pour qui ?", "Tous, imposables ou non, sans condition de ressources ni d'autonomie."],
+               ["Combien ?", "50 % du forfait, dans la limite de 562,50 € par mois pour une personne seule et de 625 € par mois pour un couple du même foyer fiscal."],
+               ["Démarche :", "chaque printemps, reportez sur votre déclaration de revenus le montant de l'attestation fiscale que nous vous adressons. Dès la deuxième année, un acompte de 60 % est versé en janvier."]] },
+    { icone: "maison", titre: "Aide au logement (APL ou ALS)", sous: "Sur votre loyer",
+      lignes: [["Pour qui ?", "Chaque colocataire éligible, pour sa part de loyer, selon ses ressources, dans sa résidence principale (au moins 8 mois par an)."],
+               ["Qui la verse ?", "La Caf, ou la MSA pour le régime agricole."],
+               ["Démarche :", "simulation puis demande sur caf.fr (ou msa.fr) dès la signature du contrat, avec l'attestation de loyer que nous vous remettons. Versement environ 5 à 6 semaines après."]] },
+    { icone: "coeur", titre: "APA à domicile", sous: "Sur votre forfait d'accompagnement",
+      lignes: [["Pour qui ?", "Les personnes de 60 ans et plus, évaluées en GIR 1 à 4, dans la continuité de ce qui a pu être mis en place chez vous. Une participation reste à votre charge selon vos revenus."],
+               ["Qui la verse ?", "Le conseil départemental, soit à vous, qui réglez ensuite les factures du service autonomie à domicile (SAD), soit directement au SAD pour la part prévue au plan d'aide : vous ne réglez alors que votre éventuel reste à charge."],
+               ["Démarche :", "demande auprès du service autonomie du département, puis visite d'évaluation ; décision sous 2 mois."]] }
   ],
-  accompagnement: "Notre équipe vous accompagne dans ces démarches : nous vous remettons l'attestation de loyer pour la Caf et l'attestation fiscale annuelle.",
-  avert: "Informations générales à jour au 27 novembre 2026, données à titre indicatif et sous réserve d'évolution de la réglementation. L'éligibilité et le montant de chaque aide sont déterminés par l'organisme qui la verse, au vu de votre situation personnelle."
+  accompagnement: "Notre équipe vous accompagne dans ces démarches : attestation de loyer pour la Caf, attestation fiscale annuelle.",
+  avert: "Informations générales à jour au 27 novembre 2026, données à titre indicatif et sous réserve d'évolution de la réglementation. L'éligibilité et le montant de chaque aide sont déterminés par l'organisme qui la verse, au vu de votre situation personnelle. Fiches officielles : service-public.gouv.fr F1280 (ALS), F12 (crédit d'impôt), F249 (APA)."
 };
 
 async function fabriquePdf(entree) {
@@ -314,100 +272,62 @@ async function fabriquePdf(entree) {
   // L'application peut aussi demander de ne pas la joindre (case décochée).
   const avecVerso = d.verso !== undefined ? Boolean(d.verso) : d.creditInclus !== false;
   if (avecVerso) {
-  nouvellePage();
-  const lavande = rgb(0.937, 0.929, 0.988), encreDouce = rgb(0.16, 0.16, 0.2);
-  texte(VERSO.titre, G, y, 17, gras);
-  y -= 17;
-  paragraphe(VERSO.chapeau, G, L, 9, normal, gris, 11.4);
-  y -= 8;
+    nouvellePage();
+    const lavande = rgb(0.937, 0.929, 0.988), doux = rgb(0.3, 0.3, 0.33);
 
-  const TB = 8.3, IL = 10;                // corps et interligne des bandeaux
-  const gauche = G + 30, colW = (D - gauche - 18) / 2, colD = gauche + colW + 18;
-  const largeurCle = 150;
-  VERSO.aides.forEach((a, n) => {
-    // Mesure d'abord, pour garder chaque bandeau d'un seul tenant.
-    const lTitre = decoupe(a.titre, gras, 11.5, D - gauche - largeurCle - 12);
-    const lQui = decoupe(a.qui, normal, 7.8, D - gauche - largeurCle - 12);
-    const lCouvre = decoupe(a.couvre, normal, TB, D - gauche);
-    const lCond = a.conditions.map(t => decoupe(t, normal, TB, colW - 9));
-    const lEtapes = a.etapes.map(t => decoupe(t, normal, TB, colW - 16));
-    const hCond = lCond.reduce((s, l) => s + l.length * IL + 3, 0);
-    const hEtapes = lEtapes.reduce((s, l) => s + l.length * IL + 3, 0);
-    const lCleSous = decoupe(a.cleSous, normal, 7, largeurCle - 16);
-    const hEntete = Math.max(lTitre.length * 13.5 + lQui.length * 9 + 3, 22 + lCleSous.length * 8.5 + 6);
-    const hBareme = a.bareme ? 40 : 0;
-    const h = hEntete + 12 + lCouvre.length * IL + 8 + 12 + Math.max(hCond, hEtapes) + hBareme + 12;
-    place(h);
-
-    const haut = y;
-    // Pastille numérotée
-    page.drawCircle({ x: G + 10, y: haut - 8, size: 10, color: indigo });
-    const num = String(n + 1);
-    texte(num, G + 10 - gras.widthOfTextAtSize(num, 10) / 2, haut - 11.5, 10, gras, rgb(1, 1, 1));
-    // Titre et organisme
-    lTitre.forEach((l, i) => texte(l, gauche, haut - 11 - i * 13.5, 11.5, gras));
-    lQui.forEach((l, i) => texte(l, gauche, haut - 11 - lTitre.length * 13.5 + 1 - i * 9, 7.8, normal, sourdine));
-    // Chiffre clé
-    const hCle = 22 + lCleSous.length * 8.5 + 4;
-    page.drawRectangle({ x: D - largeurCle, y: haut - hCle, width: largeurCle, height: hCle, color: lavande });
-    page.drawRectangle({ x: D - largeurCle, y: haut - hCle, width: 2.5, height: hCle, color: indigo });
-    texte(a.cle, D - largeurCle + 10, haut - 15, ajuste(a.cle, gras, 12, 9, largeurCle - 16), gras, indigo);
-    lCleSous.forEach((l, i) => texte(l, D - largeurCle + 10, haut - 27 - i * 8.5, 7, normal, gris));
-    y = haut - hEntete - 12;
-
-    // Ce que l'aide couvre
-    for (const l of lCouvre) { texte(l, gauche, y, TB, normal, encreDouce); y -= IL; }
-    y -= 6;
-
-    // Deux colonnes : conditions | démarche
-    const intitule = (t, x) => texte(t.toUpperCase(), x, y, 6.8, gras, indigo);
-    intitule("Conditions", gauche); intitule("Démarche", colD);
-    y -= 12;
-    let yG = y, yD = y;
-    lCond.forEach(lignes => {
-      page.drawCircle({ x: gauche + 2, y: yG + 2.6, size: 1.3, color: indigo });
-      lignes.forEach(l => { texte(l, gauche + 9, yG, TB, normal, encreDouce); yG -= IL; });
-      yG -= 3;
-    });
-    lEtapes.forEach((lignes, i) => {
-      page.drawCircle({ x: colD + 5, y: yD + 2.6, size: 5.2, borderColor: indigo, borderWidth: 0.8 });
-      const k = String(i + 1);
-      texte(k, colD + 5 - gras.widthOfTextAtSize(k, 6.5) / 2, yD + 0.4, 6.5, gras, indigo);
-      lignes.forEach(l => { texte(l, colD + 16, yD, TB, normal, encreDouce); yD -= IL; });
-      yD -= 3;
-    });
-    y = Math.min(yG, yD) - 2;
-    // Barème en quatre cases, pour que les montants ne soient jamais coupés.
-    if (a.bareme) {
-      texte(a.bareme.titre, gauche, y, 7.2, gras, gris);
-      y -= 6;
-      const nb = a.bareme.cases.length, ecart = 6, lc = (D - gauche - ecart * (nb - 1)) / nb;
-      a.bareme.cases.forEach(([gir, mt], i) => {
-        const x = gauche + i * (lc + ecart);
-        page.drawRectangle({ x, y: y - 22, width: lc, height: 22, color: lavande });
-        texte(gir, x + 8, y - 14.5, 7.6, gras, indigo);
-        aDroite(mt, x + lc - 8, y - 14.5, 8.2, gras, encreDouce);
-      });
-      y -= 31;
-    }
-    texte(a.liens, gauche, y, 7.3, normal, pale);
+    // Bandeau de titre
+    page.drawRectangle({ x: G, y: y - 52, width: L, height: 62, color: lavande });
+    page.drawRectangle({ x: G, y: y - 52, width: 4, height: 62, color: indigo });
+    texte(VERSO.titre, G + 18, y - 16, 20, gras, indigo);
+    texte(VERSO.sousTitre, G + 18, y - 36, 11, normal, doux);
+    y -= 74;
+    paragraphe(VERSO.chapeau, G, L, 9.6, normal, doux, 12.5);
     y -= 10;
-    if (n < VERSO.aides.length - 1) {
-      page.drawLine({ start: { x: G, y: y + 2 }, end: { x: D, y: y + 2 }, thickness: 0.6, color: trait });
-      y -= 7;
-    }
-  });
 
-  // Accompagnement Chez Jeannette
-  y -= 6;
-  const lAcc = decoupe(VERSO.accompagnement, normal, 8.8, L - 24);
-  const hAcc = 12 + lAcc.length * 11.2 + 6;
-  place(hAcc + 20);
-  page.drawRectangle({ x: G, y: y - hAcc, width: L, height: hAcc, color: lavande });
-  y -= 13;
-  for (const l of lAcc) { texte(l, G + 12, y, 8.8, normal, encreDouce); y -= 11.2; }
-  y -= 12;
-  paragraphe(VERSO.avert, G, L, 7.1, italique, pale, 8.9);
+    // Icônes simples dans un rond lavande
+    const rond = (cx, cy) => page.drawCircle({ x: cx, y: cy, size: 22, color: lavande });
+    const icones = {
+      ci: (cx, cy) => { rond(cx, cy); const t = "50 %"; texte(t, cx - gras.widthOfTextAtSize(t, 12) / 2, cy - 4.3, 12, gras, indigo); },
+      maison: (cx, cy) => { rond(cx, cy);
+        page.drawSvgPath("M -11 -1 L 0 -11 L 11 -1 M -8 -3 L -8 10 L 8 10 L 8 -3 M -3 10 L -3 3 L 3 3 L 3 10",
+          { x: cx, y: cy, borderColor: indigo, borderWidth: 1.6 }); },
+      coeur: (cx, cy) => { rond(cx, cy);
+        page.drawSvgPath("M 0 9 C -2 7 -11 2 -11 -4 C -11 -8 -8 -10 -5.5 -10 C -3 -10 -1 -8.5 0 -6.5 C 1 -8.5 3 -10 5.5 -10 C 8 -10 11 -8 11 -4 C 11 2 2 7 0 9 Z",
+          { x: cx, y: cy, borderColor: indigo, borderWidth: 1.6 }); }
+    };
+
+    // Une ligne étiquetée : intitulé en gras, texte à la suite, retour à la ligne sous le texte.
+    const TS = 9.4, IL = 12, xT = G + 66, wT = D - xT - 12;
+    const decoupeLigne = (etiq, corps) => {
+      const we = gras.widthOfTextAtSize(sur(etiq) + " ", TS);
+      const premiers = decoupe(corps, normal, TS, wT - we);
+      const reste = premiers.length > 1 ? decoupe(premiers.slice(1).join(" "), normal, TS, wT) : [];
+      return { we, lignes: [premiers[0] || "", ...reste] };
+    };
+
+    for (const a of VERSO.aides) {
+      const blocs = a.lignes.map(([e, c]) => [e, decoupeLigne(e, c)]);
+      const nl = blocs.reduce((s, [, b]) => s + b.lignes.length, 0);
+      const h = 46 + nl * IL + (blocs.length - 1) * 4 + 12;
+      place(h + 12);
+      page.drawRectangle({ x: G, y: y - h, width: L, height: h, borderColor: trait, borderWidth: 0.8 });
+      icones[a.icone](G + 33, y - 38);
+      let yy = y - 22;
+      texte(a.titre, xT, yy, 13.5, gras); yy -= 15;
+      texte(a.sous, xT, yy, 9, italique, pale); yy -= 17;
+      for (const [e, b] of blocs) {
+        texte(e, xT, yy, TS, gras, indigo);
+        b.lignes.forEach((l, i) => texte(l, i ? xT : xT + b.we, yy - i * IL, TS, normal, doux));
+        yy -= b.lignes.length * IL + 4;
+      }
+      y -= h + 12;
+    }
+
+    y -= 4;
+    place(40);
+    texte(VERSO.accompagnement, G, y, ajuste(VERSO.accompagnement, gras, 9.4, 7.5, L), gras);
+    y -= 16;
+    paragraphe(VERSO.avert, G, L, 7.3, italique, pale, 9.2);
   }
 
   // Pied de chaque page : nom des personnes et numéro de page.
