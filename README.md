@@ -5,8 +5,10 @@ Application interne de génération des simulations, connectée à Notion.
 ## Ce que fait chaque fichier
 
 - `index.html` — l'application. Aucune donnée tarifaire à l'intérieur.
-- `netlify/functions/grille.js` — lit CHAMBRES et MAISONS dans Notion, renvoie la grille.
-- `netlify/functions/devis.js` — crée la ligne dans DEVIS / SIMULATIONS.
+- `netlify/functions/grille.js` — lit CHAMBRES et MAISONS dans Notion, renvoie la grille
+  (maisons en RUN, RAMP-UP et PRE-OUVERTURE, bâtiments A et B regroupés, chambres jeunes écartées).
+- `netlify/functions/devis.js` — fabrique le PDF (recto : simulation, verso : aides mobilisables)
+  et crée la ligne dans DEVIS / SIMULATIONS. Les montants sont ceux composés par l'application.
 - `sw.js` — permet l'ouverture hors réseau.
 - `netlify.toml` — indique à Netlify où sont le site et les fonctions.
 

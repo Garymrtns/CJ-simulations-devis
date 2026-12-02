@@ -2,7 +2,7 @@
   "name": "cj-simulations",
   "private": true,
   "type": "module",
-  "version": "2.0.0",
+  "version": "4.0.0",
   "dependencies": {
     "pdf-lib": "^1.17.1"
   }

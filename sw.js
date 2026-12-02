@@ -1,7 +1,7 @@
 // Coquille en cache : l'application s'ouvre sans réseau.
 // La grille tarifaire n'est jamais mise en cache ici : elle passe par /api/ et
 // l'application en garde sa propre copie, datée, dans localStorage.
-const CACHE = "cj-simulations-v4";
+const CACHE = "cj-simulations-v5";
 const COQUILLE = ["./", "./index.html", "./manifest.webmanifest", "./logo.jpg",
   "./icone-192.png", "./icone-512.png", "./apple-touch-icon.png"];
 
