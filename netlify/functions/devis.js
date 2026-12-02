@@ -275,11 +275,13 @@ async function fabriquePdf(entree) {
     nouvellePage();
     const lavande = rgb(0.937, 0.929, 0.988), doux = rgb(0.3, 0.3, 0.33);
 
-    // Bandeau de titre
-    page.drawRectangle({ x: G, y: y - 52, width: L, height: 62, color: lavande });
-    page.drawRectangle({ x: G, y: y - 52, width: 4, height: 62, color: indigo });
-    texte(VERSO.titre, G + 18, y - 16, 20, gras, indigo);
-    texte(VERSO.sousTitre, G + 18, y - 36, 11, normal, doux);
+    // Logo en haut à gauche, puis bandeau de titre à sa droite
+    page.drawImage(logo, { x: G, y: y - 52, width: 62, height: 62 });
+    const xB = G + 76;
+    page.drawRectangle({ x: xB, y: y - 52, width: D - xB, height: 62, color: lavande });
+    page.drawRectangle({ x: xB, y: y - 52, width: 4, height: 62, color: indigo });
+    texte(VERSO.titre, xB + 18, y - 16, 20, gras, indigo);
+    texte(VERSO.sousTitre, xB + 18, y - 36, 11, normal, doux);
     y -= 74;
     paragraphe(VERSO.chapeau, G, L, 9.6, normal, doux, 12.5);
     y -= 10;

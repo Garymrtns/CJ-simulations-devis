@@ -35,7 +35,8 @@ body{background:var(--plan);color:var(--encre);font-family:Inter,"Helvetica Neue
 .saisie{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow-y:auto;padding-right:6px}
 @media (max-width:940px){.saisie{position:static;max-height:none;overflow:visible}}
 .saisie h1{font-size:19px;font-weight:600;margin:0 0 3px}
-.entete-form{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.entete-form{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.logo-form{width:52px;height:52px;border-radius:50%;flex:none}
 button.petit{padding:7px 11px;font-size:13px;white-space:nowrap;flex:none}
 button.confirmer{border-color:var(--alerte);color:var(--alerte)}
 .saisie .sous{color:var(--sourdine);font-size:13px;margin:0 0 20px}
@@ -81,7 +82,9 @@ button:disabled{opacity:.5;cursor:progress}
 /* Verso : les aides financières, une carte par aide */
 .verso{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .verso a{color:inherit;text-decoration:none}
-.v-bandeau{background:#efedfc;border-left:5px solid #3a2dc2;padding:14px 22px 16px;margin-bottom:16px}
+.v-tete{display:flex;gap:18px;align-items:center;margin-bottom:16px}
+.v-logo{width:82px;height:82px;border-radius:50%;flex:none}
+.v-bandeau{flex:1;background:#efedfc;border-left:5px solid #3a2dc2;padding:14px 22px 16px}
 .verso .v-bandeau h2{font-size:27px;font-weight:700;color:#3a2dc2;margin:0 0 4px;letter-spacing:-.01em}
 .v-bandeau p{margin:0;font-size:14.5px;color:#4d4d54}
 .verso .chapeau{font-size:12.8px;color:#4d4d54;line-height:1.5;margin:0 0 18px}
@@ -164,7 +167,8 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
   .par-personne{font-size:12.5px;margin:6px 0 0}
   .plateau{display:block}
   .verso{break-before:page;page-break-before:always}
-  .v-bandeau{padding:9px 16px 11px;margin-bottom:10px}
+  .v-tete{gap:12px;margin-bottom:10px}.v-logo{width:56px;height:56px}
+  .v-bandeau{padding:9px 16px 11px}
   .verso .v-bandeau h2{font-size:19px}.v-bandeau p{font-size:10.5px}
   .verso .chapeau{font-size:9.8px;margin:0 0 11px}
   .carte{grid-template-columns:44px 1fr;gap:0 11px;padding:11px 13px 9px 11px;margin-bottom:10px}
@@ -192,9 +196,10 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 
 <form class="saisie" id="form" autocomplete="off">
   <div class="entete-form">
-    <h1>Simulation de reste à charge</h1>
+    <img class="logo-form" src="logo.jpg" alt="Chez Jeannette">
     <button type="button" class="secondaire petit" id="nouveau">Nouveau devis</button>
   </div>
+  <h1>Simulation de reste à charge</h1>
   <p class="sous">Tarifs lus dans la base Notion CHAMBRES.</p>
 
   <fieldset>
@@ -389,7 +394,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
   </article>
 
   <article class="feuille verso" id="verso">
-    <div class="v-bandeau"><h2>Les aides financières</h2><p>pour alléger votre reste à charge en maison partagée</p></div>
+    <div class="v-tete"><img class="v-logo" src="logo.jpg" alt="Chez Jeannette"><div class="v-bandeau"><h2>Les aides financières</h2><p>pour alléger votre reste à charge en maison partagée</p></div></div>
     <p class="chapeau">Trois dispositifs cumulables. Le crédit d'impôt, ouvert à tous, est déjà déduit au recto ; l'aide au logement et l'APA à domicile dépendent de votre situation et peuvent encore réduire votre reste à charge.</p>
 
     <section class="carte">
