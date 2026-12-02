@@ -106,7 +106,7 @@ const VERSO = {
   chapeau: "Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'allocation de logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.",
   aides: [
     {
-      titre: "L'aide au logement (ALS)",
+      titre: "L'aide au logement (APL ou ALS)",
       qui: "Versée par la Caf, ou par la MSA pour le régime agricole",
       cle: "Une partie du loyer",
       cleSous: "selon vos ressources",
