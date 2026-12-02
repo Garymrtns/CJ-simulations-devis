@@ -142,7 +142,7 @@ const VERSO = {
     },
     {
       titre: "L'APA à domicile",
-      qui: "Allocation personnalisée d'autonomie, versée par le conseil départemental du lieu de résidence",
+      qui: "Allocation personnalisée d'autonomie, versée par le département",
       cle: "Une partie du forfait",
       cleSous: "d'accompagnement, selon le plan d'aide fixé par le département",
       couvre: "La maison Chez Jeannette étant votre domicile, c'est l'APA à domicile qui s'applique, dans la continuité de ce qui a pu être mis en place chez vous. Le département finance une partie du forfait d'aide et d'accompagnement, selon un plan d'aide établi pour vous, et peut le verser au service d'aide à domicile pour réduire directement votre reste à charge.",
@@ -259,7 +259,7 @@ async function fabriquePdf(entree) {
     const police = fonce ? gras : (abat ? italique : normal);
     const couleur = abat ? rgb(0.33, 0.33, 0.33) : encre;
     const retrait = abat ? 18 : 7;
-    const taille = abat ? 8.2 : 8.8;
+    const taille = abat ? 8.7 : 9.3;
     texte(l.libelle, G + retrait, y - 12.5, ajuste(l.libelle, police, taille, 6.5, colM - G - retrait - 7), police, couleur);
     if (l.precision) texte(l.precision, G + 7, y - 22.5, 7.3, italique, pale);
     aDroite(l.montant, D - 7, y - 12.5, taille, fonce ? gras : normal, couleur);
@@ -276,8 +276,8 @@ async function fabriquePdf(entree) {
   // Frais et dépôt, discrets
   for (const e of d.entree || []) {
     place(13);
-    texte(e.libelle, G, y, 9.5, normal, gris);
-    aDroite(e.valeur, D, y, 9.5, normal, gris);
+    texte(e.libelle, G, y, 10, normal, gris);
+    aDroite(e.valeur, D, y, 10, normal, gris);
     y -= 13;
   }
   y -= 8;
@@ -298,15 +298,15 @@ async function fabriquePdf(entree) {
   // Renvois fournis par l'application (absents en court séjour) ; l'ancien format garde le (**) d'origine.
   const renvoi2 = d.version === 4 ? d.renvoi2 : RENVOI_APA;
   for (const r of [d.renvoi1, renvoi2].filter(Boolean)) {
-    paragraphe(r, G, L, 7.3, italique, pale, 9.5);
+    paragraphe(r, G, L, 7.9, italique, pale, 10.2);
     y -= 5;
   }
   y -= 6;
   place(28);
-  texte(d.texteValidite, G, y, 8.6, italique);
+  texte(d.texteValidite, G, y, 9, italique);
   y -= 13;
   texte("Tarifs sous réserve de la disponibilité de la chambre à la date de réservation définitive.",
-    G, y, 8.6, grasItal);
+    G, y, 9, grasItal);
 
   /* ---------------------------------------------------------- verso */
   // Pas de page des aides pour un court séjour : l'ALS exige une résidence principale
@@ -316,22 +316,23 @@ async function fabriquePdf(entree) {
   const lavande = rgb(0.937, 0.929, 0.988), encreDouce = rgb(0.16, 0.16, 0.2);
   texte(VERSO.titre, G, y, 17, gras);
   y -= 17;
-  paragraphe(VERSO.chapeau, G, L, 8.6, normal, gris, 11);
+  paragraphe(VERSO.chapeau, G, L, 9, normal, gris, 11.4);
   y -= 8;
 
-  const TB = 8, IL = 9.8;                 // corps et interligne des bandeaux
+  const TB = 8.3, IL = 10;                // corps et interligne des bandeaux
   const gauche = G + 30, colW = (D - gauche - 18) / 2, colD = gauche + colW + 18;
   const largeurCle = 150;
   VERSO.aides.forEach((a, n) => {
     // Mesure d'abord, pour garder chaque bandeau d'un seul tenant.
     const lTitre = decoupe(a.titre, gras, 11.5, D - gauche - largeurCle - 12);
+    const lQui = decoupe(a.qui, normal, 7.8, D - gauche - largeurCle - 12);
     const lCouvre = decoupe(a.couvre, normal, TB, D - gauche);
     const lCond = a.conditions.map(t => decoupe(t, normal, TB, colW - 9));
     const lEtapes = a.etapes.map(t => decoupe(t, normal, TB, colW - 16));
     const hCond = lCond.reduce((s, l) => s + l.length * IL + 3, 0);
     const hEtapes = lEtapes.reduce((s, l) => s + l.length * IL + 3, 0);
     const lCleSous = decoupe(a.cleSous, normal, 7, largeurCle - 16);
-    const hEntete = Math.max(lTitre.length * 13.5 + 12, 22 + lCleSous.length * 8.5 + 6);
+    const hEntete = Math.max(lTitre.length * 13.5 + lQui.length * 9 + 3, 22 + lCleSous.length * 8.5 + 6);
     const hBareme = a.bareme ? 40 : 0;
     const h = hEntete + 12 + lCouvre.length * IL + 8 + 12 + Math.max(hCond, hEtapes) + hBareme + 12;
     place(h);
@@ -343,7 +344,7 @@ async function fabriquePdf(entree) {
     texte(num, G + 10 - gras.widthOfTextAtSize(num, 10) / 2, haut - 11.5, 10, gras, rgb(1, 1, 1));
     // Titre et organisme
     lTitre.forEach((l, i) => texte(l, gauche, haut - 11 - i * 13.5, 11.5, gras));
-    texte(a.qui, gauche, haut - 11 - lTitre.length * 13.5 + 1, 7.4, normal, sourdine);
+    lQui.forEach((l, i) => texte(l, gauche, haut - 11 - lTitre.length * 13.5 + 1 - i * 9, 7.8, normal, sourdine));
     // Chiffre clé
     const hCle = 22 + lCleSous.length * 8.5 + 4;
     page.drawRectangle({ x: D - largeurCle, y: haut - hCle, width: largeurCle, height: hCle, color: lavande });
@@ -385,26 +386,26 @@ async function fabriquePdf(entree) {
         texte(gir, x + 8, y - 14.5, 7.6, gras, indigo);
         aDroite(mt, x + lc - 8, y - 14.5, 8.2, gras, encreDouce);
       });
-      y -= 34;
+      y -= 31;
     }
-    texte(a.liens, gauche, y, 6.9, normal, pale);
+    texte(a.liens, gauche, y, 7.3, normal, pale);
     y -= 10;
     if (n < VERSO.aides.length - 1) {
       page.drawLine({ start: { x: G, y: y + 2 }, end: { x: D, y: y + 2 }, thickness: 0.6, color: trait });
-      y -= 9;
+      y -= 7;
     }
   });
 
   // Accompagnement Chez Jeannette
   y -= 6;
-  const lAcc = decoupe(VERSO.accompagnement, normal, 8.4, L - 24);
-  const hAcc = 12 + lAcc.length * 10.8 + 6;
+  const lAcc = decoupe(VERSO.accompagnement, normal, 8.8, L - 24);
+  const hAcc = 12 + lAcc.length * 11.2 + 6;
   place(hAcc + 20);
   page.drawRectangle({ x: G, y: y - hAcc, width: L, height: hAcc, color: lavande });
   y -= 13;
-  for (const l of lAcc) { texte(l, G + 12, y, 8.4, normal, encreDouce); y -= 10.8; }
+  for (const l of lAcc) { texte(l, G + 12, y, 8.8, normal, encreDouce); y -= 11.2; }
   y -= 12;
-  paragraphe(VERSO.avert, G, L, 6.8, italique, pale, 8.6);
+  paragraphe(VERSO.avert, G, L, 7.1, italique, pale, 8.9);
   }
 
   // Pied de chaque page : nom des personnes et numéro de page.
