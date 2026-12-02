@@ -103,14 +103,14 @@ function normalise(d) {
 // dessous, les conditions à gauche et la démarche en trois étapes à droite.
 const VERSO = {
   titre: "Les aides qui peuvent alléger votre reste à charge",
-  chapeau: "Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'allocation de logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.",
+  chapeau: "Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'aide au logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.",
   aides: [
     {
       titre: "L'aide au logement (APL ou ALS)",
       qui: "Versée par la Caf, ou par la MSA pour le régime agricole",
       cle: "Une partie du loyer",
       cleSous: "selon vos ressources",
-      couvre: "Elle prend en charge une partie de votre loyer. En maison partagée, chaque colocataire la demande pour son propre compte, sur sa part de loyer. Nos maisons relevant du logement libre, non conventionné, c'est l'ALS qui s'applique, et non l'APL.",
+      couvre: "Elle prend en charge une partie de votre loyer. En maison partagée, chaque colocataire la demande pour son propre compte, sur sa part de loyer.",
       conditions: [
         "Résidence principale, occupée au moins 8 mois par an : les courts séjours n'y ouvrent pas droit.",
         "Ressources des 12 derniers mois sous des plafonds qui dépendent du foyer et de la commune."

@@ -407,7 +407,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 
   <article class="feuille verso" id="verso">
     <h2>Les aides qui peuvent alléger votre reste à charge</h2>
-    <p class="chapeau">Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'allocation de logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.</p>
+    <p class="chapeau">Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'aide au logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.</p>
 
     <section class="aide">
       <div class="aide-tete">
@@ -415,7 +415,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
         <div><h3>L'aide au logement (APL ou ALS)</h3><p class="qui">Versée par la Caf, ou par la MSA pour le régime agricole</p></div>
         <div class="cle"><b>Une partie du loyer</b><span>selon vos ressources</span></div>
       </div>
-      <p class="couvre">Elle prend en charge une partie de votre loyer. En maison partagée, chaque colocataire la demande pour son propre compte, sur sa part de loyer. Nos maisons relevant du logement libre, non conventionné, c'est l'ALS qui s'applique, et non l'APL.</p>
+      <p class="couvre">Elle prend en charge une partie de votre loyer. En maison partagée, chaque colocataire la demande pour son propre compte, sur sa part de loyer.</p>
       <div class="colonnes">
         <div><h4>Conditions</h4><ul>
           <li>Résidence principale, occupée au moins 8 mois par an : les courts séjours n'y ouvrent pas droit.</li>
@@ -823,7 +823,7 @@ function rendu(){
     renvoi = r.ciManuel
       ? "(*) Crédit d'impôt services à la personne : montant retenu à titre exceptionnel pour cette simulation. Les règles générales figurent au verso."
       : `(*) Crédit d'impôt services à la personne, ouvert à tous sans condition de ressources ni d'autonomie : ${assiette}, ${plafond}. Détail au verso.`;
-    renvoi2 = "(**) Ce reste à charge ne tient pas compte de l'ALS ni de l'APA à domicile, qui dépendent de votre situation personnelle et peuvent encore le réduire (voir au verso). D'autres aides individuelles, de votre mutuelle par exemple, peuvent également s'y ajouter.";
+    renvoi2 = "(**) Ce reste à charge ne tient pas compte de l'aide au logement ni de l'APA à domicile, qui dépendent de votre situation personnelle et peuvent encore le réduire (voir au verso). D'autres aides individuelles, de votre mutuelle par exemple, peuvent également s'y ajouter.";
   }
   $("d-renvoi1").textContent = renvoi || "";
   $("d-renvoi1").style.display = renvoi ? "" : "none";
