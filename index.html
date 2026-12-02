@@ -59,6 +59,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--indigo);outline-
 .bascule{display:flex;align-items:flex-start;gap:9px;font-size:13.5px;font-weight:500;cursor:pointer}
 .bascule input{width:auto;margin:2px 0 0}
 .bascule.inactive{opacity:.4;cursor:not-allowed}
+.bascule.cache{display:none}
+#lbl-verso{margin-top:4px}
 .actions{display:flex;flex-direction:column;gap:9px;margin-top:4px}
 button{font:inherit;font-size:14px;font-weight:600;border-radius:8px;padding:11px 14px;cursor:pointer;border:1px solid transparent}
 .principal{background:var(--indigo);color:#fff}
@@ -369,6 +371,10 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
       <div><label for="validite">Validité (jours)</label><input type="number" id="validite" value="30" min="1" max="120"></div>
     </div>
     <div class="champ"><label for="commercial">Émis par</label><select id="commercial"></select></div>
+    <label class="bascule" id="lbl-verso">
+      <input type="checkbox" id="avecVerso" checked>
+      <span>Joindre la page des aides (APL/ALS, crédit d'impôt, APA)</span>
+    </label>
   </fieldset>
 
   <div class="actions">
@@ -810,6 +816,10 @@ function rendu(){
        puis à ${euro(r.rac, true)} à compter du quatrième mois.`;
   } else $("d-offre").style.display = "none";
 
+  /* page des aides : séjour permanent seulement, et si la case est cochée */
+  const avecVerso = r.permanent && $("avecVerso").checked;
+  const auVerso = (avec, sans) => avecVerso ? avec : sans;
+
   /* renvois (*) et (**) : séjour permanent seulement, alignés sur la page des aides */
   const sousPlafond = !r.ciManuel && r.credits.some(c => !c.plafonne);
   let renvoi = null, renvoi2 = null;
@@ -821,9 +831,9 @@ function rendu(){
         ? "dans la limite de 625 € par mois pour un couple du même foyer fiscal (7 500 € par an)"
         : "dans la limite de 562,50 € par mois pour chaque foyer fiscal (6 750 € par an), chacun bénéficiant de son propre crédit";
     renvoi = r.ciManuel
-      ? "(*) Crédit d'impôt services à la personne : montant retenu à titre exceptionnel pour cette simulation. Les règles générales figurent au verso."
-      : `(*) Crédit d'impôt services à la personne, ouvert à tous sans condition de ressources ni d'autonomie : ${assiette}, ${plafond}. Détail au verso.`;
-    renvoi2 = "(**) Ce reste à charge ne tient pas compte de l'aide au logement ni de l'APA à domicile, qui dépendent de votre situation personnelle et peuvent encore le réduire (voir au verso). D'autres aides individuelles, de votre mutuelle par exemple, peuvent également s'y ajouter.";
+      ? "(*) Crédit d'impôt services à la personne : montant retenu à titre exceptionnel pour cette simulation." + auVerso(" Les règles générales figurent au verso.", "")
+      : `(*) Crédit d'impôt services à la personne, ouvert à tous sans condition de ressources ni d'autonomie : ${assiette}, ${plafond}.` + auVerso(" Détail au verso.", "");
+    renvoi2 = "(**) Ce reste à charge ne tient pas compte de l'aide au logement ni de l'APA à domicile, qui dépendent de votre situation personnelle et peuvent encore le réduire" + auVerso(" (voir au verso)", "") + ". D'autres aides individuelles, de votre mutuelle par exemple, peuvent également s'y ajouter.";
   }
   $("d-renvoi1").textContent = renvoi || "";
   $("d-renvoi1").style.display = renvoi ? "" : "none";
@@ -835,8 +845,7 @@ function rendu(){
   const pied = r.couple ? [nomSaisi(1), nomSaisi(2)].filter(Boolean).join(" et ") : nomSaisi(1);
   $("d-pied").textContent = pied;
 
-  /* verso : page des aides en séjour permanent seulement */
-  $("verso").style.display = r.permanent ? "" : "none";
+  $("verso").style.display = avecVerso ? "" : "none";
 
   /* alertes de saisie */
   const alertes = [];
@@ -868,6 +877,7 @@ function rendu(){
     r.offreActive ? ["Offre d'ouverture", "-500 €/mois sur 3 mois, soit " + euro(r.racOffre, true) + " /mois sur cette période"] : null,
     ["Frais de coordination", euro(r.frais) + (r.modeFrais === "autre" ? " (montant forcé)" : "")],
     ["Dépôt de garantie", euro(r.dg) + (r.modeDg === "autre" ? " (montant forcé)" : "")],
+    r.permanent && !avecVerso ? ["Page des aides", "non jointe"] : null,
     ["Émis par", nomCommercial() || "-"]
   ].filter(Boolean);
   const forces = [r.ciManuel, r.modeFrais === "autre", r.modeDg === "autre"].some(Boolean);
@@ -881,7 +891,7 @@ function rendu(){
     entete, lignes: LIGNES_DOC.slice(), parPersonne,
     entree, offre: texteOffre,
     renvoi1: renvoi, renvoi2,
-    creditInclus: r.permanent,
+    creditInclus: r.permanent, verso: avecVerso,
     texteValidite, pied,
     commercialId: $("commercial").value || null,
     niveau: r.couple ? Math.max(r.niv1, r.niv2) : r.niv1,
@@ -912,6 +922,7 @@ function interfaceDynamique(){
   $("bloc-dg").classList.toggle("cache", radio("dg") !== "autre");
   $("bloc-ci").classList.toggle("cache", radio("modeCi") !== "manuel");
 
+  $("lbl-verso").classList.toggle("cache", !permanent);
   $("offre").disabled = !permanent;
   if(!permanent) $("offre").checked = false;
   $("lbl-offre").classList.toggle("inactive", !permanent);

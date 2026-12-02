@@ -311,7 +311,9 @@ async function fabriquePdf(entree) {
   /* ---------------------------------------------------------- verso */
   // Pas de page des aides pour un court séjour : l'ALS exige une résidence principale
   // et le crédit d'impôt n'est pas simulé. L'ancien format (sans indicateur) est un séjour permanent.
-  if (d.creditInclus !== false) {
+  // L'application peut aussi demander de ne pas la joindre (case décochée).
+  const avecVerso = d.verso !== undefined ? Boolean(d.verso) : d.creditInclus !== false;
+  if (avecVerso) {
   nouvellePage();
   const lavande = rgb(0.937, 0.929, 0.988), encreDouce = rgb(0.16, 0.16, 0.2);
   texte(VERSO.titre, G, y, 17, gras);
