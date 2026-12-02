@@ -407,7 +407,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 
   <article class="feuille verso" id="verso">
     <h2>Les aides qui peuvent alléger votre reste à charge</h2>
-    <p class="chapeau" id="v-chapeau">—</p>
+    <p class="chapeau">Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'allocation de logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.</p>
 
     <section class="aide">
       <div class="aide-tete">
@@ -436,7 +436,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
         <div><h3>Le crédit d'impôt services à la personne</h3><p class="qui">Accordé par l'administration fiscale, sans condition de ressources ni d'autonomie</p></div>
         <div class="cle"><b>50 % du forfait</b><span>d'accompagnement, dans la limite de plafonds annuels</span></div>
       </div>
-      <p class="couvre" id="v-ci">—</p>
+      <p class="couvre">L'État vous rembourse la moitié du forfait d'aide et d'accompagnement payé dans l'année, que vous soyez imposable ou non. Ouvert à tous, il est déjà déduit de votre reste à charge au recto. Le loyer, les charges et les courses n'entrent pas dans le calcul.</p>
       <div class="colonnes">
         <div><h4>Conditions</h4><ul>
           <li>Dépenses retenues jusqu'à 12 000 € par an, plus 1 500 € par membre du foyer de plus de 65 ans, dans la limite de 15 000 € (20 000 € en cas d'invalidité, sous conditions).</li>
@@ -836,13 +836,8 @@ function rendu(){
   const pied = r.couple ? [nomSaisi(1), nomSaisi(2)].filter(Boolean).join(" et ") : nomSaisi(1);
   $("d-pied").textContent = pied;
 
-  /* verso : le crédit d'impôt est déduit au recto en séjour permanent seulement */
-  $("v-chapeau").textContent = r.permanent
-    ? "Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'allocation de logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette."
-    : "Ces aides ne sont pas déduites de la simulation de court séjour présentée au recto. Elles dépendent de votre situation personnelle et, pour l'allocation de logement, d'une installation en résidence principale.";
-  $("v-ci").textContent = "L'État vous rembourse la moitié du forfait d'aide et d'accompagnement payé dans l'année, que vous soyez imposable ou non. "
-    + (r.permanent ? "Ouvert à tous, il est déjà déduit de votre reste à charge au recto." : "Il n'est pas simulé pour un court séjour.")
-    + " Le loyer, les charges et les courses n'entrent pas dans le calcul.";
+  /* verso : page des aides en séjour permanent seulement */
+  $("verso").style.display = r.permanent ? "" : "none";
 
   /* alertes de saisie */
   const alertes = [];

@@ -103,11 +103,7 @@ function normalise(d) {
 // dessous, les conditions à gauche et la démarche en trois étapes à droite.
 const VERSO = {
   titre: "Les aides qui peuvent alléger votre reste à charge",
-  // Le recto déduit le crédit d'impôt en séjour permanent, pas en court séjour.
-  chapeau: {
-    inclus: "Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'allocation de logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.",
-    court: "Ces aides ne sont pas déduites de la simulation de court séjour présentée au recto. Elles dépendent de votre situation personnelle et, pour l'allocation de logement, d'une installation en résidence principale."
-  },
+  chapeau: "Le crédit d'impôt, ouvert à tous, est déjà déduit du reste à charge présenté au recto. L'allocation de logement et l'APA ne le sont pas, car elles dépendent de votre situation personnelle : elles peuvent encore alléger le coût de votre installation dans une maison Chez Jeannette.",
   aides: [
     {
       titre: "L'allocation de logement sociale (ALS)",
@@ -131,10 +127,7 @@ const VERSO = {
       qui: "Accordé par l'administration fiscale, sans condition de ressources ni d'autonomie",
       cle: "50 % du forfait",
       cleSous: "d'accompagnement, dans la limite de plafonds annuels",
-      couvre: {
-        inclus: "L'État vous rembourse la moitié du forfait d'aide et d'accompagnement payé dans l'année, que vous soyez imposable ou non. Ouvert à tous, il est déjà déduit de votre reste à charge au recto. Le loyer, les charges et les courses n'entrent pas dans le calcul.",
-        court: "L'État vous rembourse la moitié du forfait d'aide et d'accompagnement payé dans l'année, que vous soyez imposable ou non. Il n'est pas simulé pour un court séjour. Le loyer, les charges et les courses n'entrent pas dans le calcul."
-      },
+      couvre: "L'État vous rembourse la moitié du forfait d'aide et d'accompagnement payé dans l'année, que vous soyez imposable ou non. Ouvert à tous, il est déjà déduit de votre reste à charge au recto. Le loyer, les charges et les courses n'entrent pas dans le calcul.",
       conditions: [
         "Dépenses retenues jusqu'à 12 000 € par an, plus 1 500 € par membre du foyer de plus de 65 ans, dans la limite de 15 000 € (20 000 € en cas d'invalidité, sous conditions).",
         "Plafond mensualisé du crédit : 562,50 € par mois pour une personne seule (6 750 € par an), 625 € par mois pour un couple du même foyer fiscal (7 500 € par an).",
@@ -314,13 +307,14 @@ async function fabriquePdf(entree) {
     G, y, 8.6, grasItal);
 
   /* ---------------------------------------------------------- verso */
+  // Pas de page des aides pour un court séjour : l'ALS exige une résidence principale
+  // et le crédit d'impôt n'est pas simulé. L'ancien format (sans indicateur) est un séjour permanent.
+  if (d.creditInclus !== false) {
   nouvellePage();
   const lavande = rgb(0.937, 0.929, 0.988), encreDouce = rgb(0.16, 0.16, 0.2);
   texte(VERSO.titre, G, y, 17, gras);
   y -= 17;
-  const inclus = d.creditInclus !== undefined ? Boolean(d.creditInclus) : Boolean(d.renvoi1);
-  const selon = v => typeof v === "string" ? v : v[inclus ? "inclus" : "court"];
-  paragraphe(selon(VERSO.chapeau), G, L, 8.6, normal, gris, 11);
+  paragraphe(VERSO.chapeau, G, L, 8.6, normal, gris, 11);
   y -= 8;
 
   const TB = 8, IL = 9.8;                 // corps et interligne des bandeaux
@@ -329,7 +323,7 @@ async function fabriquePdf(entree) {
   VERSO.aides.forEach((a, n) => {
     // Mesure d'abord, pour garder chaque bandeau d'un seul tenant.
     const lTitre = decoupe(a.titre, gras, 11.5, D - gauche - largeurCle - 12);
-    const lCouvre = decoupe(selon(a.couvre), normal, TB, D - gauche);
+    const lCouvre = decoupe(a.couvre, normal, TB, D - gauche);
     const lCond = a.conditions.map(t => decoupe(t, normal, TB, colW - 9));
     const lEtapes = a.etapes.map(t => decoupe(t, normal, TB, colW - 16));
     const hCond = lCond.reduce((s, l) => s + l.length * IL + 3, 0);
@@ -409,6 +403,7 @@ async function fabriquePdf(entree) {
   for (const l of lAcc) { texte(l, G + 12, y, 8.4, normal, encreDouce); y -= 10.8; }
   y -= 12;
   paragraphe(VERSO.avert, G, L, 6.8, italique, pale, 8.6);
+  }
 
   // Pied de chaque page : nom des personnes et numéro de page.
   pages.forEach((p, i) => {
