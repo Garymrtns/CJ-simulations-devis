@@ -399,7 +399,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
     <div class="entree" id="d-entree"></div>
     <div class="offre" id="d-offre" style="display:none"></div>
     <p class="renvoi" id="d-renvoi1">—</p>
-    <p class="renvoi" id="d-renvoi2">(**) En cas d'éligibilité à l'Allocation personnalisée d'autonomie (APA), le montant du plan d'aide attribué pourra, sous conditions, être déduit du forfait d'aide et d'accompagnement. Certaines aides individuelles complémentaires, accessibles dans le cadre du domicile et sous réserve d'éligibilité (ALS, mutuelles, etc.), peuvent également venir diminuer le reste à charge présenté ci-dessus.</p>
+    <p class="renvoi" id="d-renvoi2"></p>
     <p class="mention" id="d-validite">—</p>
     <p class="mention forte">Tarifs sous réserve de la disponibilité de la chambre à la date de réservation définitive.</p>
     <div class="pied-doc"><span id="d-pied">—</span><span>1</span></div>
@@ -623,7 +623,7 @@ function calcule(){
     return { montant: -Math.min(plafond, demi), plafonne: demi >= plafond, assiette };
   };
   const ciManuel = radio("modeCi") === "manuel";
-  const LIB = "Crédit d'impôt Service à la Personne *";
+  const LIB = "Crédit d'impôt services à la personne *";
   let credits;
   if(!permanent) credits = [];   // pas de crédit d'impôt simulé en court séjour
   else if(ciManuel) credits = [{ libelle: LIB, montant: -Math.abs(Number($("ciMontant").value) || 0), plafonne: true }];
@@ -765,7 +765,7 @@ function rendu(){
   } else {
     // Court séjour : un seul total, somme des lignes affichées (au centime près).
     r.totalSejour = Math.round(somme * 100) / 100;
-    L.push(ligne("<b>Total du séjour</b> <i>(avant aides individuelles spécifiques **)</i>",
+    L.push(ligne("<b>Total du séjour</b>",
       r.duree.ok ? euro(r.totalSejour) : "—", "fond"));
   }
   $("d-lignes").innerHTML = L.join("");
@@ -810,26 +810,25 @@ function rendu(){
        puis à ${euro(r.rac, true)} à compter du quatrième mois.`;
   } else $("d-offre").style.display = "none";
 
-  /* renvoi crédit d'impôt */
-  let renvoi;
+  /* renvois (*) et (**) : séjour permanent seulement, alignés sur la page des aides */
   const sousPlafond = !r.ciManuel && r.credits.some(c => !c.plafonne);
-  if(sousPlafond && r.couple && !r.foyerCommun){
-    renvoi = "(*) Crédit d'impôt au titre du service à la personne. Chaque foyer fiscal bénéficie de son propre crédit d'impôt, égal à 50 % de son forfait d'accompagnement"
-      + (r.conjointe ? " après abattement" : "")
-      + ", dans la limite de 562,50 € par mois (plafond de 13.500 € de dépenses éligibles par an) - accessible sans condition d'autonomie ni de ressources.";
+  let renvoi = null, renvoi2 = null;
+  if(r.permanent){
+    const assiette = "50 % du forfait d'accompagnement" + (r.conjointe ? " après abattement" : "");
+    const plafond = !r.couple
+      ? "dans la limite de 562,50 € par mois pour une personne seule (6 750 € par an)"
+      : r.foyerCommun
+        ? "dans la limite de 625 € par mois pour un couple du même foyer fiscal (7 500 € par an)"
+        : "dans la limite de 562,50 € par mois pour chaque foyer fiscal (6 750 € par an), chacun bénéficiant de son propre crédit";
+    renvoi = r.ciManuel
+      ? "(*) Crédit d'impôt services à la personne : montant retenu à titre exceptionnel pour cette simulation. Les règles générales figurent au verso."
+      : `(*) Crédit d'impôt services à la personne, ouvert à tous sans condition de ressources ni d'autonomie : ${assiette}, ${plafond}. Détail au verso.`;
+    renvoi2 = "(**) Ce reste à charge ne tient pas compte de l'ALS ni de l'APA à domicile, qui dépendent de votre situation personnelle et peuvent encore le réduire (voir au verso). D'autres aides individuelles, de votre mutuelle par exemple, peuvent également s'y ajouter.";
   }
-  else if(sousPlafond){
-    renvoi = "(*) Crédit d'impôt au titre du service à la personne, égal à 50 % du forfait d'accompagnement"
-      + (r.conjointe ? " après abattement" : "")
-      + ". Ce forfait restant inférieur au plafond annuel de dépenses éligibles ("
-      + (r.couple && r.foyerCommun ? "15.000 € pour le foyer fiscal" : "13.500 € par foyer fiscal")
-      + "), le crédit d'impôt est calculé sur son montant réel - accessible sans condition d'autonomie ni de ressources.";
-  }
-  else if(!r.couple) renvoi = "(*) Crédit d'impôt au titre du service à la personne. Sur la base d'un montant total de dépenses éligibles de 13.500 € par an, soit de 6.750 € de crédit d'impôt (50%) sur l'année, correspondant à un montant mensualisé de 562,50 € - accessible à tous sans condition d'autonomie ni de ressources.";
-  else if(r.foyerCommun) renvoi = "(*) Crédit d'impôt au titre du service à la personne, apprécié au niveau du foyer fiscal. Le montant mensualisé de 625 € correspond à un crédit d'impôt annuel de 7.500 €, soit 50% d'un montant de dépenses éligibles de 15.000 € par an - accessible sans condition d'autonomie ni de ressources.";
-  else renvoi = "(*) Crédit d'impôt au titre du service à la personne. Chaque foyer fiscal bénéficie de son propre crédit d'impôt, calculé sur la base d'un montant de dépenses éligibles de 13.500 € par an, soit 6.750 € de crédit d'impôt (50%) sur l'année et 562,50 € par mois et par personne - accessible sans condition d'autonomie ni de ressources.";
-  $("d-renvoi1").textContent = renvoi;
-  $("d-renvoi1").style.display = r.permanent ? "" : "none";
+  $("d-renvoi1").textContent = renvoi || "";
+  $("d-renvoi1").style.display = renvoi ? "" : "none";
+  $("d-renvoi2").textContent = renvoi2 || "";
+  $("d-renvoi2").style.display = renvoi2 ? "" : "none";
 
   const texteValidite = `Simulation valable pour une durée de ${jours} jours à compter de sa date d'émission, soit jusqu'au ${frDate(ajouteJours(iso, jours))}.`;
   $("d-validite").textContent = texteValidite;
@@ -881,7 +880,7 @@ function rendu(){
     destinataire: dest, objet, duree: texteDuree || null,
     entete, lignes: LIGNES_DOC.slice(), parPersonne,
     entree, offre: texteOffre,
-    renvoi1: r.permanent ? renvoi : null,
+    renvoi1: renvoi, renvoi2,
     creditInclus: r.permanent,
     texteValidite, pied,
     commercialId: $("commercial").value || null,

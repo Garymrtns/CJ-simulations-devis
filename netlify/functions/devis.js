@@ -295,7 +295,9 @@ async function fabriquePdf(entree) {
   }
 
   // Renvois : (*) seulement en séjour permanent, (**) toujours
-  for (const r of [d.renvoi1, RENVOI_APA].filter(Boolean)) {
+  // Renvois fournis par l'application (absents en court séjour) ; l'ancien format garde le (**) d'origine.
+  const renvoi2 = d.version === 4 ? d.renvoi2 : RENVOI_APA;
+  for (const r of [d.renvoi1, renvoi2].filter(Boolean)) {
     paragraphe(r, G, L, 7.3, italique, pale, 9.5);
     y -= 5;
   }
