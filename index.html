@@ -141,7 +141,12 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 .portail form{width:100%;max-width:320px}
 .portail h2{font-size:18px;margin:0 0 6px}
 .portail p{color:var(--sourdine);font-size:13px;margin:0 0 18px}
+.aide-action{font-size:12px;color:var(--sourdine);margin:0;text-align:center}
+.avis-impression{display:none}
 @media print{
+  /* L'aperçu ne s'imprime pas : le seul PDF remis est celui enregistré dans Notion. */
+  .atelier{display:none!important}
+  .avis-impression{display:block;font-size:16px;margin:40mm 20mm;color:#111}
   .portail{display:none}
   body{background:#fff}.saisie{display:none}
   .atelier{display:block;max-width:none;padding:0}
@@ -192,6 +197,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
     <div class="actions"><button type="submit" class="principal">Entrer</button></div>
   </form>
 </div>
+<p class="avis-impression">Pour obtenir le devis en PDF, utilisez le bouton « Valider le devis » : la simulation est enregistrée dans Notion et le PDF est téléchargé.</p>
 <div class="atelier">
 
 <form class="saisie" id="form" autocomplete="off">
@@ -360,8 +366,8 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
   </fieldset>
 
   <div class="actions">
-    <button type="button" class="principal" id="imprimer">Enregistrer en PDF</button>
-    <button type="button" class="secondaire" id="creer">Créer la ligne dans Notion</button>
+    <button type="button" class="principal" id="creer">Valider le devis</button>
+    <p class="aide-action">Enregistre la simulation dans Notion, puis télécharge le PDF.</p>
   </div>
   <p class="msg" id="msg-notion"></p>
   <textarea id="resume" readonly aria-label="Résumé à recopier"></textarea>
@@ -968,19 +974,41 @@ async function demarre(){
   $("etat").style.color = HORS_LIGNE ? "var(--alerte)" : "";
 }
 
+// Dernier devis validé : tant que la saisie ne change pas, un nouveau clic retélécharge
+// le même PDF au lieu de créer une seconde ligne dans Notion.
+let DERNIER = null;
+const empreinte = () => JSON.stringify(COURANT);
+
+function telecharge(base64, nom){
+  const octets = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([octets], { type: "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 async function creerLigne(){
   if(!COURANT) return;
+  if(DERNIER && DERNIER.empreinte === empreinte()){
+    if(DERNIER.pdf) telecharge(DERNIER.pdf, DERNIER.fichier);
+    montreMessage("Devis déjà enregistré dans Notion, PDF téléchargé à nouveau.", true, DERNIER.url);
+    return;
+  }
   if(!$("nom1").value.trim()){
-    montreMessage("Renseigne au moins le nom de la personne avant de créer la ligne.", false);
+    montreMessage("Renseigne au moins le nom de la personne avant de valider.", false);
     return;
   }
   if(radio("sejour") === "court" && !dureeSejour().ok){
-    montreMessage("Complète les dates du séjour avant de créer la ligne.", false);
+    montreMessage("Complète les dates du séjour avant de valider.", false);
+    return;
+  }
+  if(HORS_LIGNE || !navigator.onLine){
+    montreMessage("Pas de connexion : le devis ne peut pas être enregistré dans Notion pour l'instant. Réessaie une fois en ligne.", false);
     return;
   }
   const b = $("creer");
   b.disabled = true;
-  montreMessage("Création en cours…", null);
+  montreMessage("Enregistrement dans Notion…", null);
   try{
     const rep = await fetch("/api/devis", {
       method: "POST",
@@ -989,13 +1017,28 @@ async function creerLigne(){
     });
     const data = await rep.json().catch(() => ({}));
     if(!rep.ok) throw new Error(data.erreur || ("http " + rep.status));
-    if(data.avertissement) montreMessage(data.avertissement, false, data.url);
-    else montreMessage("Ligne créée avec le PDF joint : " + data.fichier, true, data.url);
+    DERNIER = { empreinte: empreinte(), pdf: data.pdfBase64, fichier: data.fichier, url: data.url };
+    if(data.pdfBase64) telecharge(data.pdfBase64, data.fichier);
+    if(data.avertissement || !data.pdfBase64)
+      montreMessage((data.avertissement || "Ligne créée, mais le PDF n'a pas pu être fabriqué.") + " Préviens Gary avant d'envoyer quoi que ce soit.", false, data.url);
+    else montreMessage("Devis enregistré dans Notion et PDF téléchargé : " + data.fichier, true, data.url);
+    b.textContent = "Télécharger à nouveau le PDF";
   }catch(e){
-    montreMessage("Création impossible (" + e.message + "). Le résumé ci-dessous est à recopier à la main.", false);
-    $("resume").classList.add("visible");
+    montreMessage("Enregistrement impossible (" + e.message + "). Aucun PDF n'a été produit. Réessaie dans un instant.", false);
   }finally{ b.disabled = false; }
 }
+
+// Toute modification après validation prépare un nouveau devis, avec un nouveau numéro.
+function apresModification(){
+  if(DERNIER && COURANT && DERNIER.empreinte !== empreinte()){
+    DERNIER = null;
+    tireSuffixe();
+    rendu();
+    $("creer").textContent = "Valider le devis";
+    $("msg-notion").className = "msg";
+  }
+}
+
 function montreMessage(texte, ok, url){
   const m = $("msg-notion");
   m.textContent = texte;
@@ -1020,8 +1063,8 @@ $("form-cle").addEventListener("submit", async e => {
 
 $("maison").addEventListener("change", () => { remplirChambres(); ajusteNiveauxReel(); rendu(); });
 $("chambre1").addEventListener("change", () => { remplirChambre2(); ajusteNiveauxReel(); rendu(); });
-$("form").addEventListener("change", () => { ajusteNiveauxReel(); rendu(); });
-$("form").addEventListener("input", rendu);
+$("form").addEventListener("change", () => { ajusteNiveauxReel(); rendu(); apresModification(); });
+$("form").addEventListener("input", () => { rendu(); apresModification(); });
 $("form").addEventListener("submit", e => e.preventDefault());
 
 // Nouveau devis : efface la saisie, garde « Émis par », tire un nouveau numéro.
@@ -1046,11 +1089,11 @@ $("nouveau").addEventListener("click", () => {
   $("dSortie").value = ajouteJours(aujourdhui(), 14);
   $("resume").classList.remove("visible");
   $("msg-notion").className = "msg";
+  DERNIER = null; $("creer").textContent = "Valider le devis";
   tireSuffixe();
   rendu();
   $("prenom1").focus();
 });
-$("imprimer").addEventListener("click", () => window.print());
 $("creer").addEventListener("click", creerLigne);
 
 if("serviceWorker" in navigator){

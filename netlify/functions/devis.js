@@ -382,10 +382,13 @@ export default async (req) => {
   const d = normalise(brut);
 
   // 1. Le PDF. Un échec ici ne doit jamais faire perdre la ligne.
-  let idFichier = null, nomFichier = null, soucisPdf = null;
+  // Le même PDF est joint à Notion et renvoyé à l'application, qui le télécharge :
+  // le document remis à la famille est toujours celui qui est enregistré.
+  let idFichier = null, nomFichier = null, soucisPdf = null, octets = null;
   try {
     nomFichier = nomDeFichier(d.titre, d.chambre.ident, d.numero);
-    idFichier = await deposeFichier(await fabriquePdf(d), nomFichier);
+    octets = await fabriquePdf(d);
+    idFichier = await deposeFichier(octets, nomFichier);
   } catch (e) { soucisPdf = e.message; }
 
   // 2. La ligne.
@@ -411,6 +414,7 @@ export default async (req) => {
     });
     return Response.json({
       url: p.url, id: p.id, fichier: nomFichier, pdf: Boolean(idFichier),
+      pdfBase64: octets ? Buffer.from(octets).toString("base64") : null,
       avertissement: soucisPdf
         ? "Ligne créée, mais le PDF n'a pas pu être joint : " + soucisPdf : null
     });
