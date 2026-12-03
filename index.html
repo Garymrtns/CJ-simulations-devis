@@ -1021,7 +1021,12 @@ async function creerLigne(){
     if(data.pdfBase64) telecharge(data.pdfBase64, data.fichier);
     if(data.avertissement || !data.pdfBase64)
       montreMessage((data.avertissement || "Ligne créée, mais le PDF n'a pas pu être fabriqué.") + " Préviens Gary avant d'envoyer quoi que ce soit.", false, data.url);
-    else montreMessage("Devis enregistré dans Notion et PDF téléchargé : " + data.fichier, true, data.url);
+    else {
+      const mel = data.email || {};
+      montreMessage("Devis enregistré dans Notion et PDF téléchargé : " + data.fichier
+        + (mel.envoye ? ". Copie envoyée par e-mail à " + mel.a + "." : (mel.motif ? ". E-mail non envoyé : " + mel.motif + "." : "")),
+        mel.envoye || !mel.motif || /pas encore configuré/.test(mel.motif), data.url);
+    }
     b.textContent = "Télécharger à nouveau le PDF";
   }catch(e){
     montreMessage("Enregistrement impossible (" + e.message + "). Aucun PDF n'a été produit. Réessaie dans un instant.", false);

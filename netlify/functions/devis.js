@@ -366,6 +366,68 @@ function corpsDePage(d) {
   return blocs;
 }
 
+/* ------------------------------------------------- e-mail par Microsoft 365 */
+// Le PDF est envoyé à la personne choisie dans « Émis par », depuis la boîte
+// M365_EXPEDITEUR, par l'API Microsoft Graph (application Azure, permission Mail.Send).
+// Sans les quatre variables M365_*, l'envoi est simplement ignoré.
+const M365 = () => ({
+  tenant: process.env.M365_TENANT_ID, client: process.env.M365_CLIENT_ID,
+  secret: process.env.M365_CLIENT_SECRET, expediteur: process.env.M365_EXPEDITEUR
+});
+const m365Configure = () => Object.values(M365()).every(Boolean);
+
+async function adresseNotion(idUtilisateur) {
+  const r = await fetch(NOTION + "/users/" + idUtilisateur, {
+    headers: { authorization: "Bearer " + process.env.NOTION_TOKEN, "Notion-Version": VERSION }
+  });
+  const u = await r.json();
+  if (!r.ok) throw new Error(u.message || "Notion " + r.status);
+  return { nom: u.name || "", email: (u.person && u.person.email) || null };
+}
+
+async function jetonGraph() {
+  const c = M365();
+  const r = await fetch(`https://login.microsoftonline.com/${c.tenant}/oauth2/v2.0/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: c.client, client_secret: c.secret,
+      scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" })
+  });
+  const t = await r.json();
+  if (!r.ok) throw new Error("Microsoft 365 : " + (t.error_description || t.error || r.status));
+  return t.access_token;
+}
+
+const echappe = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+async function envoieParEmail(d, destinataire, octets, nomFichier, urlNotion) {
+  const recap = (d.recap || []).filter(([k]) => /Maison|Chambre|Séjour|Reste à charge|Total du séjour|Numéro/.test(k));
+  const html = `<p>Bonjour ${echappe((destinataire.nom || "").split(" ")[0])},</p>
+<p>Voici le devis que vous venez de valider pour <b>${echappe((d.destinataire || []).join(", "))}</b>. Il est enregistré dans Notion au statut Brouillon.</p>
+<ul>${recap.map(([k, v]) => `<li><b>${echappe(k)} :</b> ${echappe(v)}</li>`).join("")}</ul>
+<p><a href="${echappe(urlNotion)}">Ouvrir la ligne dans Notion</a></p>
+<p style="color:#777;font-size:12px">Message automatique du simulateur de devis Chez Jeannette.</p>`;
+  const jeton = await jetonGraph();
+  const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(M365().expediteur)}/sendMail`, {
+    method: "POST",
+    headers: { authorization: "Bearer " + jeton, "content-type": "application/json" },
+    body: JSON.stringify({
+      message: {
+        subject: `Devis ${d.numero} - ${d.titre}`,
+        body: { contentType: "HTML", content: html },
+        toRecipients: [{ emailAddress: { address: destinataire.email } }],
+        attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: nomFichier,
+          contentType: "application/pdf", contentBytes: Buffer.from(octets).toString("base64") }]
+      },
+      saveToSentItems: true
+    })
+  });
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new Error("Microsoft 365 : " + ((e.error && e.error.message) || r.status));
+  }
+}
+
 /* -------------------------------------------------------------- la route */
 
 export default async (req) => {
@@ -412,8 +474,20 @@ export default async (req) => {
       properties: proprietes,
       children: corpsDePage(d)
     });
+    // 3. L'e-mail à la personne « Émis par ». Un échec ici ne bloque ni la ligne ni le PDF.
+    let email = null;
+    if (!d.commercialId) email = { envoye: false, motif: "aucune personne choisie dans « Émis par »" };
+    else if (!octets) email = { envoye: false, motif: "pas de PDF à envoyer" };
+    else if (!m365Configure()) email = { envoye: false, motif: "envoi par e-mail pas encore configuré" };
+    else {
+      try {
+        const qui = await adresseNotion(d.commercialId);
+        if (!qui.email) email = { envoye: false, motif: "adresse e-mail introuvable dans Notion pour " + (qui.nom || "cette personne") };
+        else { await envoieParEmail(d, qui, octets, nomFichier, p.url); email = { envoye: true, a: qui.email }; }
+      } catch (e) { email = { envoye: false, motif: e.message }; }
+    }
     return Response.json({
-      url: p.url, id: p.id, fichier: nomFichier, pdf: Boolean(idFichier),
+      url: p.url, id: p.id, fichier: nomFichier, pdf: Boolean(idFichier), email,
       pdfBase64: octets ? Buffer.from(octets).toString("base64") : null,
       avertissement: soucisPdf
         ? "Ligne créée, mais le PDF n'a pas pu être joint : " + soucisPdf : null
