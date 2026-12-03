@@ -1,7 +1,8 @@
-// Coquille en cache : l'application s'ouvre sans réseau.
+// Ouverture hors réseau. La page est demandée au réseau d'abord : une mise à jour
+// publiée est visible au prochain chargement. Le cache ne sert que sans réseau.
 // La grille tarifaire n'est jamais mise en cache ici : elle passe par /api/ et
 // l'application en garde sa propre copie, datée, dans localStorage.
-const CACHE = "cj-simulations-v4";
+const CACHE = "cj-simulations-v6";
 const COQUILLE = ["./", "./index.html", "./manifest.webmanifest", "./logo.jpg",
   "./icone-192.png", "./icone-512.png", "./apple-touch-icon.png"];
 
@@ -15,7 +16,13 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.pathname.startsWith("/api/")) return;
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)
-    .catch(() => caches.match("./index.html"))));
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api/")) return;
+  e.respondWith(
+    fetch(e.request)
+      .then(rep => {
+        if (rep.ok) { const copie = rep.clone(); caches.open(CACHE).then(c => c.put(e.request, copie)); }
+        return rep;
+      })
+      .catch(() => caches.match(e.request).then(hit => hit || caches.match("./index.html")))
+  );
 });

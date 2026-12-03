@@ -35,6 +35,10 @@ body{background:var(--plan);color:var(--encre);font-family:Inter,"Helvetica Neue
 .saisie{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow-y:auto;padding-right:6px}
 @media (max-width:940px){.saisie{position:static;max-height:none;overflow:visible}}
 .saisie h1{font-size:19px;font-weight:600;margin:0 0 3px}
+.entete-form{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.logo-form{width:52px;height:52px;border-radius:50%;flex:none}
+button.petit{padding:7px 11px;font-size:13px;white-space:nowrap;flex:none}
+button.confirmer{border-color:var(--alerte);color:var(--alerte)}
 .saisie .sous{color:var(--sourdine);font-size:13px;margin:0 0 20px}
 fieldset{border:0;margin:0 0 20px;padding:0}
 legend{font-size:12.5px;font-weight:600;color:var(--sourdine);padding:0 0 7px;border-bottom:1px solid var(--trait);width:100%;margin-bottom:11px;text-transform:uppercase;letter-spacing:.04em}
@@ -56,6 +60,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--indigo);outline-
 .bascule{display:flex;align-items:flex-start;gap:9px;font-size:13.5px;font-weight:500;cursor:pointer}
 .bascule input{width:auto;margin:2px 0 0}
 .bascule.inactive{opacity:.4;cursor:not-allowed}
+.bascule.cache{display:none}
+#lbl-verso{margin-top:4px}
 .actions{display:flex;flex-direction:column;gap:9px;margin-top:4px}
 button{font:inherit;font-size:14px;font-weight:600;border-radius:8px;padding:11px 14px;cursor:pointer;border:1px solid transparent}
 .principal{background:var(--indigo);color:#fff}
@@ -63,31 +69,59 @@ button{font:inherit;font-size:14px;font-weight:600;border-radius:8px;padding:11p
 .secondaire{background:transparent;color:var(--encre);border-color:var(--champ-trait)}
 .secondaire:hover{border-color:var(--indigo);color:var(--indigo)}
 button:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+button:disabled{opacity:.5;cursor:progress}
 .msg{display:none;margin-top:9px;font-size:12.5px;padding-left:10px;border-left:2px solid var(--alerte);color:var(--alerte)}
 .msg.visible{display:block}
+.msg.vert{color:#1d6b45;border-color:#1d6b45}
+.msg a{color:inherit;font-weight:600}
 .etat{margin-top:16px;font-size:12px;color:var(--sourdine);border-top:1px solid var(--trait);padding-top:11px}
 #resume{margin-top:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;min-height:170px;display:none}
 #resume.visible{display:block}
 
-.plateau{display:flex;justify-content:center}
+.plateau{display:flex;flex-direction:column;align-items:center;gap:28px}
+/* Verso : les aides financières, une carte par aide */
+.verso{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.verso a{color:inherit;text-decoration:none}
+.v-tete{display:flex;gap:18px;align-items:center;margin-bottom:16px}
+.v-logo{width:82px;height:82px;border-radius:50%;flex:none}
+.v-bandeau{flex:1;background:#efedfc;border-left:5px solid #3a2dc2;padding:14px 22px 16px}
+.verso .v-bandeau h2{font-size:27px;font-weight:700;color:#3a2dc2;margin:0 0 4px;letter-spacing:-.01em}
+.v-bandeau p{margin:0;font-size:14.5px;color:#4d4d54}
+.verso .chapeau{font-size:12.8px;color:#4d4d54;line-height:1.5;margin:0 0 18px}
+.carte{display:grid;grid-template-columns:60px 1fr;gap:0 14px;border:1px solid #d9d9d9;padding:16px 18px 14px 14px;margin-bottom:15px;break-inside:avoid;page-break-inside:avoid}
+.v-icone{width:58px;height:58px;border-radius:50%;background:#efedfc;color:#3a2dc2;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.v-icone svg{width:30px;height:30px;stroke:#3a2dc2;stroke-width:2.1;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.verso .carte h3{font-size:18px;font-weight:700;margin:2px 0 2px}
+.carte .sous{font-size:12px;font-style:italic;color:#7a7a7a;margin:0 0 9px}
+.carte p.l{font-size:12.5px;line-height:1.45;color:#4d4d54;margin:0 0 6px}
+.carte p.l b{color:#3a2dc2}
+.v-acc{font-size:12.5px;font-weight:700;margin:6px 0 8px}
+.verso .avert{font-size:10px;color:#7a7a7a;font-style:italic;line-height:1.45;margin:0}
+@media (max-width:560px){.carte{grid-template-columns:1fr}.v-icone{margin-bottom:8px}}
 .feuille{background:var(--papier);color:#111;width:100%;max-width:794px;padding:52px 58px 60px;border-radius:3px;box-shadow:var(--ombre)}
-.feuille h2{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0 0 26px}
 .feuille .logo{width:86px;height:86px;border-radius:50%;display:block;margin-bottom:26px}
 .bandeau{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-bottom:4px}
 .etiq{color:#6b6b6b;font-size:13px;font-weight:600;margin-bottom:3px}
 .etiq.simple{font-weight:400;margin-top:18px}
 .val{color:#6b6b6b;font-size:14px}
 .boite{background:#f2f2f2;border-radius:6px;padding:14px 16px;margin-top:6px;min-height:86px}
+/* Les deux encadrés gris d'une même rangée prennent la hauteur du plus haut. */
+.bandeau>div{display:flex;flex-direction:column}
+.bandeau .boite{flex:1}
 .boite .nom{font-weight:700;font-size:16px;margin-bottom:6px}
 .boite .ligne{color:#4a4a4a;font-size:13px}
 .feuille h3{font-size:19px;font-weight:700;margin:32px 0 12px}
 table.detail{width:100%;border-collapse:collapse}
+.duree-sejour{font-size:13.5px;color:#4a4a4a;margin:-4px 0 12px}
 table.detail th,table.detail td{border:1px solid #d9d9d9;padding:8px 11px;font-size:13.5px;text-align:left;color:#111}
 table.detail th{background:#f2f2f2;font-weight:600}
 table.detail td.mt{width:27%;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 table.detail th:last-child{text-align:right}
 table.detail tr.fond td{background:#f2f2f2}
+table.detail tr.abat td{color:#555;font-style:italic;font-size:12.5px}
+table.detail tr.abat td:first-child{padding-left:28px}
 table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:11.5px;margin-top:2px}
+.par-personne{text-align:right;font-size:15px;font-weight:700;color:#111;margin:10px 0 0;font-variant-numeric:tabular-nums}
 .entree{margin:14px 0 22px}
 .entree .l{display:flex;justify-content:space-between;gap:16px;font-size:13px;padding:2px 0;color:#3f3f3f}
 .entree .l span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -98,39 +132,57 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 .mention.forte{font-weight:700;margin-top:6px}
 .pied-doc{color:#9a9a9a;font-size:11px;margin-top:40px;border-top:1px solid #eee;padding-top:9px;display:flex;justify-content:space-between}
 @media (max-width:560px){
-  .feuille{padding:30px 22px 40px}.feuille h2{font-size:24px}
+  .feuille{padding:30px 22px 40px}
   .bandeau{grid-template-columns:1fr;gap:0}
   table.detail th,table.detail td{font-size:12.5px;padding:7px 8px}
-}
-@media print{
-  body{background:#fff}.saisie{display:none}
-  .atelier{display:block;max-width:none;padding:0}
-  .feuille{box-shadow:none;max-width:none;width:auto;padding:0;border-radius:0}
-  @page{size:A4;margin:13mm 15mm}
-  .feuille h2{font-size:24px;margin:0 0 15px}
-  .feuille .logo{width:60px;height:60px;margin-bottom:15px}
-  .etiq{font-size:11px}.etiq.simple{margin-top:10px}.val{font-size:12px}
-  .boite{padding:9px 12px;min-height:0}
-  .boite .nom{font-size:13px;margin-bottom:3px}.boite .ligne{font-size:11px}
-  .feuille h3{font-size:16px;margin:18px 0 8px}
-  table.detail th,table.detail td{padding:4.5px 9px;font-size:11px}
-  table.detail .precision{font-size:9.5px;margin-top:1px}
-  .entree{margin:10px 0 14px}
-  .entree .l{font-size:11.5px}
-  .offre{font-size:11.5px;margin-bottom:13px;padding:6px 0 6px 10px}
-  .renvoi{font-size:9.5px;margin-bottom:7px}
-  .mention{font-size:10.5px;margin-top:12px}.mention.forte{margin-top:4px}
-  .pied-doc{margin-top:18px;padding-top:6px;font-size:9px}
-  table.detail,.boite,.entree{break-inside:avoid;page-break-inside:avoid}
 }
 .portail{position:fixed;inset:0;background:var(--plan);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
 .portail.cache{display:none}
 .portail form{width:100%;max-width:320px}
 .portail h2{font-size:18px;margin:0 0 6px}
 .portail p{color:var(--sourdine);font-size:13px;margin:0 0 18px}
-.msg.vert{color:#1d6b45;border-color:#1d6b45}
-button:disabled{opacity:.5;cursor:progress}
-@media print{.portail{display:none}}
+.aide-action{font-size:12px;color:var(--sourdine);margin:0;text-align:center}
+.avis-impression{display:none}
+@media print{
+  /* L'aperçu ne s'imprime pas : le seul PDF remis est celui enregistré dans Notion. */
+  .atelier{display:none!important}
+  .avis-impression{display:block;font-size:16px;margin:40mm 20mm;color:#111}
+  .portail{display:none}
+  body{background:#fff}.saisie{display:none}
+  .atelier{display:block;max-width:none;padding:0}
+  .feuille{box-shadow:none;max-width:none;width:auto;padding:0;border-radius:0}
+  @page{size:A4;margin:13mm 15mm}
+  .feuille .logo{width:60px;height:60px;margin-bottom:15px}
+  .etiq{font-size:11px}.etiq.simple{margin-top:10px}.val{font-size:12px}
+  .boite{padding:9px 12px;min-height:0}
+  .boite .nom{font-size:13px;margin-bottom:3px}.boite .ligne{font-size:11px}
+  .feuille h3{font-size:16px;margin:18px 0 8px}
+  .duree-sejour{font-size:11px;margin:-3px 0 8px}
+  table.detail th,table.detail td{padding:4.5px 9px;font-size:11.5px}
+  table.detail .precision{font-size:9.5px;margin-top:1px}
+  table.detail tr.abat td{font-size:10px}
+  table.detail tr.abat td:first-child{padding-left:20px}
+  .entree{margin:10px 0 14px}
+  .entree .l{font-size:12px}
+  .offre{font-size:11.5px;margin-bottom:13px;padding:6px 0 6px 10px}
+  .renvoi{font-size:10px;margin-bottom:7px}
+  .mention{font-size:11px;margin-top:12px}.mention.forte{margin-top:4px}
+  .pied-doc{margin-top:18px;padding-top:6px;font-size:9px}
+  table.detail,.boite,.entree{break-inside:avoid;page-break-inside:avoid}
+  .par-personne{font-size:12.5px;margin:6px 0 0}
+  .plateau{display:block}
+  .verso{break-before:page;page-break-before:always}
+  .v-tete{gap:12px;margin-bottom:10px}.v-logo{width:56px;height:56px}
+  .v-bandeau{padding:9px 16px 11px}
+  .verso .v-bandeau h2{font-size:19px}.v-bandeau p{font-size:10.5px}
+  .verso .chapeau{font-size:9.8px;margin:0 0 11px}
+  .carte{grid-template-columns:44px 1fr;gap:0 11px;padding:11px 13px 9px 11px;margin-bottom:10px}
+  .v-icone{width:42px;height:42px;font-size:12px}.v-icone svg{width:22px;height:22px}
+  .verso .carte h3{font-size:13.5px}.carte .sous{font-size:9px;margin-bottom:6px}
+  .carte p.l{font-size:9.6px;margin-bottom:4px}
+  .v-acc{font-size:9.6px}
+  .verso .avert{font-size:7.6px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -145,11 +197,16 @@ button:disabled{opacity:.5;cursor:progress}
     <div class="actions"><button type="submit" class="principal">Entrer</button></div>
   </form>
 </div>
+<p class="avis-impression">Pour obtenir le devis en PDF, utilisez le bouton « Valider le devis » : la simulation est enregistrée dans Notion et le PDF est téléchargé.</p>
 <div class="atelier">
 
 <form class="saisie" id="form" autocomplete="off">
+  <div class="entete-form">
+    <img class="logo-form" src="logo.jpg" alt="Chez Jeannette">
+    <button type="button" class="secondaire petit" id="nouveau">Nouveau devis</button>
+  </div>
   <h1>Simulation de reste à charge</h1>
-  <p class="sous">Les montants viennent de la base CHAMBRES. Ils ne se saisissent pas.</p>
+  <p class="sous">Tarifs lus dans la base Notion CHAMBRES.</p>
 
   <fieldset>
     <legend>Configuration</legend>
@@ -166,6 +223,13 @@ button:disabled{opacity:.5;cursor:progress}
         <label><input type="radio" name="sejour" value="court">Court séjour</label>
       </div>
     </div>
+    <div class="champ cache" id="bloc-occupation">
+      <label>Occupation</label>
+      <div class="segments">
+        <label><input type="radio" name="occupation" value="commune" checked>Une chambre pour deux</label>
+        <label><input type="radio" name="occupation" value="separee">Deux chambres</label>
+      </div>
+    </div>
     <div class="champ cache" id="bloc-fiscal">
       <label>Situation fiscale constatée</label>
       <div class="segments">
@@ -175,14 +239,40 @@ button:disabled{opacity:.5;cursor:progress}
     </div>
   </fieldset>
 
+  <fieldset class="cache" id="fs-duree">
+    <legend>Durée du court séjour</legend>
+    <div class="champ">
+      <div class="segments">
+        <label><input type="radio" name="modeDuree" value="type" checked>Durée type</label>
+        <label><input type="radio" name="modeDuree" value="dates">Dates d'entrée et de sortie</label>
+      </div>
+    </div>
+    <div class="champ" id="bloc-duree-type">
+      <label for="dureeType">Durée</label>
+      <select id="dureeType">
+        <option value="j7">1 semaine</option>
+        <option value="j14" selected>2 semaines</option>
+        <option value="j21">3 semaines</option>
+        <option value="m1">1 mois</option>
+        <option value="m2">2 mois</option>
+        <option value="m3">3 mois</option>
+      </select>
+    </div>
+    <div class="duo champ cache" id="bloc-duree-dates">
+      <div><label for="dEntree">Entrée</label><input type="date" id="dEntree"></div>
+      <div><label for="dSortie">Sortie</label><input type="date" id="dSortie"></div>
+    </div>
+    <p class="msg" style="border-color:var(--sourdine);color:var(--sourdine);display:block">Prorata sur une base de 30 jours. Pas de crédit d'impôt simulé en court séjour.</p>
+  </fieldset>
+
   <fieldset>
     <legend>Personne accompagnée</legend>
     <div class="trio champ">
       <div><label for="civ1">Civilité</label>
         <select id="civ1"><option>Mme</option><option>M.</option><option value="">—</option></select></div>
-      <div><label for="nom1">Nom</label><input id="nom1" placeholder="BASILE"></div>
+      <div><label for="prenom1">Prénom</label><input id="prenom1" placeholder="Jeanne"></div>
     </div>
-    <div class="champ"><label for="prenom1">Prénom</label><input id="prenom1" placeholder="Jeanne"></div>
+    <div class="champ"><label for="nom1">Nom</label><input id="nom1" placeholder="BASILE"></div>
     <div class="champ"><label>Niveau d'accompagnement</label>
       <div class="segments" id="aide1">
         <label><input type="radio" name="a1" value="1" checked>Aide 1</label>
@@ -197,9 +287,9 @@ button:disabled{opacity:.5;cursor:progress}
     <div class="trio champ">
       <div><label for="civ2">Civilité</label>
         <select id="civ2"><option>M.</option><option>Mme</option><option value="">—</option></select></div>
-      <div><label for="nom2">Nom</label><input id="nom2" placeholder="BASILE"></div>
+      <div><label for="prenom2">Prénom</label><input id="prenom2" placeholder="Robert"></div>
     </div>
-    <div class="champ"><label for="prenom2">Prénom</label><input id="prenom2" placeholder="Robert"></div>
+    <div class="champ"><label for="nom2">Nom</label><input id="nom2" placeholder="BASILE"></div>
     <div class="champ"><label>Niveau d'accompagnement</label>
       <div class="segments" id="aide2">
         <label><input type="radio" name="a2" value="1" checked>Aide 1</label>
@@ -212,11 +302,12 @@ button:disabled{opacity:.5;cursor:progress}
   <fieldset>
     <legend>Logement</legend>
     <div class="champ"><label for="maison">Maison</label><select id="maison"></select></div>
-    <div class="champ"><label for="chambre1">Chambre</label><select id="chambre1"></select></div>
+    <div class="champ"><label for="chambre1" id="lbl-ch1">Chambre</label><select id="chambre1"></select></div>
+    <div class="champ cache" id="bloc-ch2"><label for="chambre2">Chambre de la seconde personne</label><select id="chambre2"></select></div>
     <p class="msg" id="avert"></p>
   </fieldset>
 
-  <fieldset>
+  <fieldset id="fs-ci">
     <legend>Crédit d'impôt</legend>
     <div class="champ">
       <div class="segments">
@@ -268,11 +359,15 @@ button:disabled{opacity:.5;cursor:progress}
       <div><label for="validite">Validité (jours)</label><input type="number" id="validite" value="30" min="1" max="120"></div>
     </div>
     <div class="champ"><label for="commercial">Émis par</label><select id="commercial"></select></div>
+    <label class="bascule" id="lbl-verso">
+      <input type="checkbox" id="avecVerso" checked>
+      <span>Joindre la page des aides financières (crédit d'impôt, aide au logement, APA)</span>
+    </label>
   </fieldset>
 
   <div class="actions">
-    <button type="button" class="principal" id="imprimer">Enregistrer en PDF</button>
-    <button type="button" class="secondaire" id="creer">Créer la ligne dans Notion</button>
+    <button type="button" class="principal" id="creer">Valider le devis</button>
+    <p class="aide-action">Enregistre la simulation dans Notion, puis télécharge le PDF.</p>
   </div>
   <p class="msg" id="msg-notion"></p>
   <textarea id="resume" readonly aria-label="Résumé à recopier"></textarea>
@@ -281,8 +376,7 @@ button:disabled{opacity:.5;cursor:progress}
 
 <div class="plateau">
   <article class="feuille" id="feuille">
-    <h2 id="d-titre">—</h2>
-    <img class="logo" id="d-logo" alt="Chez Jeannette">
+    <img class="logo" id="d-logo" src="logo.jpg" alt="Chez Jeannette">
     <div class="bandeau">
       <div><div class="etiq">Numéro</div><div class="val" id="d-num">—</div></div>
       <div><div class="etiq">Date d'émission :</div><div class="val" id="d-date">—</div></div>
@@ -290,41 +384,70 @@ button:disabled{opacity:.5;cursor:progress}
         <div class="boite"><div class="nom">Chez Jeannette</div>
           <div class="ligne">28 rue de Châteaudun</div><div class="ligne">75009 PARIS</div></div></div>
       <div><div class="etiq simple">A l'intention de</div>
-        <div class="boite"><div class="nom" id="d-dest">—</div><div class="ligne" id="d-adr">-</div></div></div>
+        <div class="boite"><div class="nom" id="d-dest">—</div></div></div>
     </div>
     <h3 id="d-objet">—</h3>
+    <p class="duree-sejour" id="d-duree" style="display:none"></p>
     <table class="detail"><tbody id="d-lignes"></tbody></table>
+    <p class="par-personne" id="d-pp" style="display:none"></p>
     <div class="entree" id="d-entree"></div>
     <div class="offre" id="d-offre" style="display:none"></div>
     <p class="renvoi" id="d-renvoi1">—</p>
-    <p class="renvoi">(**) En cas d'éligibilité à l'Allocation personnalisée d'autonomie (APA), le montant du plan d'aide attribué pourra, sous conditions, être déduit du forfait d'aide et d'accompagnement. Certaines aides individuelles complémentaires, accessibles dans le cadre du domicile et sous réserve d'éligibilité (APL, mutuelles, etc.), peuvent également venir diminuer le reste à charge présenté ci-dessus.</p>
+    <p class="renvoi" id="d-renvoi2"></p>
     <p class="mention" id="d-validite">—</p>
     <p class="mention forte">Tarifs sous réserve de la disponibilité de la chambre à la date de réservation définitive.</p>
     <div class="pied-doc"><span id="d-pied">—</span><span>1</span></div>
+  </article>
+
+  <article class="feuille verso" id="verso">
+    <div class="v-tete"><img class="v-logo" src="logo.jpg" alt="Chez Jeannette"><div class="v-bandeau"><h2>Les aides financières</h2><p>pour alléger votre reste à charge en maison partagée</p></div></div>
+    <p class="chapeau">Trois dispositifs cumulables. Le crédit d'impôt, ouvert à tous, est déjà déduit au recto ; l'aide au logement et l'APA à domicile dépendent de votre situation et peuvent encore réduire votre reste à charge.</p>
+
+    <section class="carte">
+      <div class="v-icone">50 %</div>
+      <div>
+        <h3>Crédit d'impôt de 50 %</h3>
+        <p class="sous">Sur votre forfait d'accompagnement · déjà déduit au recto</p>
+        <p class="l"><b>Pour qui ?</b> Tous, imposables ou non, sans condition de ressources ni d'autonomie.</p>
+        <p class="l"><b>Combien ?</b> 50 % du forfait, dans la limite de 562,50 € par mois pour une personne seule et de 625 € par mois pour un couple du même foyer fiscal.</p>
+        <p class="l"><b>Démarche :</b> chaque printemps, reportez sur votre déclaration de revenus le montant de l'attestation fiscale que nous vous adressons. Dès la deuxième année, un acompte de 60 % est versé en janvier.</p>
+      </div>
+    </section>
+
+    <section class="carte">
+      <div class="v-icone"><svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M -11 1 L 0 -9 L 11 1 M -8 -1 L -8 10 L 8 10 L 8 -1 M -3 10 L -3 4 L 3 4 L 3 10"/></svg></div>
+      <div>
+        <h3>Aide au logement (APL ou ALS)</h3>
+        <p class="sous">Sur votre loyer</p>
+        <p class="l"><b>Pour qui ?</b> Chaque colocataire éligible, pour sa part de loyer, selon ses ressources, dans sa résidence principale (au moins 8 mois par an).</p>
+        <p class="l"><b>Qui la verse ?</b> La Caf, ou la MSA pour le régime agricole.</p>
+        <p class="l"><b>Démarche :</b> simulation puis demande sur caf.fr (ou msa.fr) dès la signature du contrat, avec l'attestation de loyer que nous vous remettons. Versement environ 5 à 6 semaines après.</p>
+      </div>
+    </section>
+
+    <section class="carte">
+      <div class="v-icone"><svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M 0 10 C -2 8 -11 3 -11 -3 C -11 -7 -8 -9 -5.5 -9 C -3 -9 -1 -7.5 0 -5.5 C 1 -7.5 3 -9 5.5 -9 C 8 -9 11 -7 11 -3 C 11 3 2 8 0 10 Z"/></svg></div>
+      <div>
+        <h3>APA à domicile</h3>
+        <p class="sous">Sur votre forfait d'accompagnement</p>
+        <p class="l"><b>Pour qui ?</b> Les personnes de 60 ans et plus, évaluées en GIR 1 à 4, dans la continuité de ce qui a pu être mis en place chez vous. Une participation reste à votre charge selon vos revenus.</p>
+        <p class="l"><b>Qui la verse ?</b> Le conseil départemental, soit à vous, qui réglez ensuite les factures du service autonomie à domicile (SAD), soit directement au SAD pour la part prévue au plan d'aide : vous ne réglez alors que votre éventuel reste à charge.</p>
+        <p class="l"><b>Démarche :</b> demande auprès du service autonomie du département, puis visite d'évaluation ; décision sous 2 mois.</p>
+      </div>
+    </section>
+
+    <p class="v-acc">Notre équipe vous accompagne dans ces démarches : attestation de loyer pour la Caf, attestation fiscale annuelle.</p>
+    <p class="avert">Informations générales à jour au 27 novembre 2026, données à titre indicatif et sous réserve d'évolution de la réglementation. L'éligibilité et le montant de chaque aide sont déterminés par l'organisme qui la verse, au vu de votre situation personnelle. Fiches officielles : <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1280">service-public.gouv.fr F1280</a> (ALS), <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F12">F12</a> (crédit d'impôt), <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F249">F249</a> (APA).</p>
   </article>
 </div>
 </div>
 
 <script>
-const LOGO = "logo.jpg";
 let EQUIPE = [];            // [[id, nom], ...] — lu dans Notion
-let PARC = [];              // format interne, construit à partir de /api/grille
+let PARC = [];              // sites, tels que renvoyés par /api/grille
 let EXTRAIT_LE = null;
 let HORS_LIGNE = false;
 const cle = () => { try{ return localStorage.getItem("cj-cle") || ""; }catch{ return ""; } };
-
-// La fonction serveur renvoie une chambre par ligne avec toutes ses valeurs.
-// On la range dans le format interne de l'interface, chambre par chambre.
-function adapteGrille(data){
-  return data.parc.map(m => ({
-    c: m.page, n: m.nom, page: m.page,
-    ch: 0, para: 0, a: [null, null, null], co: 0, ci: 0,
-    r: m.chambres.map(x => [x.ident, x.label, x.loyer, {
-      ident: x.ident, selectNotion: x.selectNotion,
-      ch: x.charges, para: x.para || 0, a: x.aides, co: x.courses, ci: x.ci
-    }])
-  }));
-}
 
 const $ = id => document.getElementById(id);
 const radio = nom => (document.querySelector(`input[name="${nom}"]:checked`) || {}).value;
@@ -369,47 +492,72 @@ function ajouteJours(iso, n){
   const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n);
   return isoLocal(d);
 }
-function numeroDevis(c, iso){
-  let h = 2166136261;
-  for(let i = 0; i < c.length; i++){ h ^= c.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return "DEV-" + iso.replace(/-/g, "") + "-" + ((h >>> 0).toString(16) + "0000").slice(0, 4);
+// Suffixe propre à chaque devis : tiré à l'ouverture et à chaque « Nouveau devis »,
+// il reste fixe pendant toute la saisie. 65 536 combinaisons par jour d'émission.
+let suffixeDevis = "";
+function tireSuffixe(){
+  const a = new Uint16Array(1);
+  (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : (a[0] = Math.floor(Math.random() * 65536));
+  suffixeDevis = a[0].toString(16).toUpperCase().padStart(4, "0");
 }
-const proteger = t => t.replace(/[<>&]/g, "");
-function libelle(brut){
-  const m = brut.match(/^Chambre (\d+)(.*)$/);
-  return m ? "Chambre N° " + m[1].padStart(2, "0") + m[2] : brut;
-}
+tireSuffixe();
+const proteger = t => String(t).replace(/[<>&]/g, "");
 
 /* -------------------------------------------------------------- données */
-const maison = () => PARC.find(m => m.c === $("maison").value);
-function chambre(code){
+const maison = () => PARC.find(m => m.code === $("maison").value);
+function chambre(ident){
   const m = maison(); if(!m) return null;
-  const r = m.r.find(x => x[0] === code); if(!r) return null;
-  const sur = r[3] || {};
+  const x = m.chambres.find(c => c.ident === ident); if(!x) return null;
   return {
-    ident: sur.ident || (m.c + "-" + r[0]), label: libelle(r[1]), loyer: r[2],
-    selectNotion: sur.selectNotion || null,
-    charges: sur.ch !== undefined ? sur.ch : m.ch,
-    para: sur.para !== undefined ? sur.para : (m.para || 0),
-    aides: sur.a || m.a,
-    courses: sur.co !== undefined ? sur.co : m.co,
-    ci: sur.ci !== undefined ? sur.ci : m.ci,
-    maison: m.n, maisonPage: m.page
+    ident: x.ident, label: x.label, loyer: x.loyer,
+    selectNotion: x.selectNotion || null,
+    charges: x.charges || 0, para: x.para || 0,
+    aides: x.aides, courses: x.courses || 0,
+    maison: m.nom, maisonPage: x.maisonPage || m.page
   };
+}
+
+/* ------------------------------------------------------- durée du séjour */
+// Court séjour : prorata des montants mensuels sur une base de 30 jours.
+// Durées types : 1 à 3 semaines (7, 14, 21 jours) ou 1 à 3 mois (1, 2, 3 fois le mensuel).
+// Dates : nombre de nuitées, jour de sortie exclu.
+const DUREES = {
+  j7:  { k: 7 / 30,  libelle: "1 semaine (7 jours)" },
+  j14: { k: 14 / 30, libelle: "2 semaines (14 jours)" },
+  j21: { k: 21 / 30, libelle: "3 semaines (21 jours)" },
+  m1:  { k: 1, libelle: "1 mois" },
+  m2:  { k: 2, libelle: "2 mois" },
+  m3:  { k: 3, libelle: "3 mois" }
+};
+function nuitees(entree, sortie){
+  if(!entree || !sortie) return null;
+  const [a1, m1, j1] = entree.split("-").map(Number), [a2, m2, j2] = sortie.split("-").map(Number);
+  return Math.round((Date.UTC(a2, m2 - 1, j2) - Date.UTC(a1, m1 - 1, j1)) / 864e5);
+}
+function dureeSejour(){
+  if(radio("modeDuree") === "dates"){
+    const e = $("dEntree").value, so = $("dSortie").value, n = nuitees(e, so);
+    if(!n || n <= 0) return { k: 0, ok: false, libelle: "dates à compléter" };
+    return { k: n / 30, ok: true, nuits: n, entree: e, sortie: so,
+      libelle: `du ${frDate(e)} au ${frDate(so)} (${n} nuitée${n > 1 ? "s" : ""})` };
+  }
+  return { ok: true, ...DUREES[$("dureeType").value] };
 }
 
 /* ------------------------------------------------------------- le calcul */
 function calcule(){
   const couple = radio("config") === "couple";
-  const deuxChambres = false;            // un couple occupe toujours une chambre commune
-  const conjointe = couple;
+  // Couple : une chambre pour deux (abattement de 15 % sur chaque forfait)
+  // ou deux chambres séparées dans la même maison (deux loyers, pas d'abattement).
+  const deuxChambres = couple && radio("occupation") === "separee";
+  const conjointe = couple && !deuxChambres;
   const foyerCommun = couple && radio("fiscal") === "commun";
   const permanent = radio("sejour") === "permanent";
   const nbPers = couple ? 2 : 1;
 
   const c1 = chambre($("chambre1").value);
-  const c2 = null;
-  if(!c1) return null;
+  const c2 = deuxChambres ? chambre($("chambre2").value) : null;
+  if(!c1 || (deuxChambres && !c2)) return null;
 
   const logements = c2 ? [c1, c2] : [c1];
   const loyer = logements.reduce((s, c) => s + c.loyer, 0);
@@ -425,15 +573,24 @@ function calcule(){
 
   const courses = c1.courses * nbPers;
 
+  // Crédit d'impôt : 50 % du forfait d'accompagnement après abattement, dans la limite
+  // du plafond mensualisé du foyer fiscal (562,50 € pour une personne, 625 € pour un
+  // foyer commun de deux). Courses et charges n'entrent pas dans l'assiette.
+  const PLAFOND_SEUL = 562.5, PLAFOND_COUPLE = 625;
+  const creditDe = (assiette, plafond) => {
+    const demi = Math.round(assiette * 0.5 * 100) / 100;
+    return { montant: -Math.min(plafond, demi), plafonne: demi >= plafond, assiette };
+  };
   const ciManuel = radio("modeCi") === "manuel";
+  const LIB = "Crédit d'impôt services à la personne *";
   let credits;
-  if(ciManuel) credits = [{ libelle: "Crédit d'impôt Service à la Personne *",
-                            montant: -Math.abs(Number($("ciMontant").value) || 0) }];
-  else if(!couple) credits = [{ libelle: "Crédit d'impôt Service à la Personne *", montant: c1.ci }];
-  else if(foyerCommun) credits = [{ libelle: "Crédit d'impôt Service à la Personne *", montant: -625 }];
+  if(!permanent) credits = [];   // pas de crédit d'impôt simulé en court séjour
+  else if(ciManuel) credits = [{ libelle: LIB, montant: -Math.abs(Number($("ciMontant").value) || 0), plafonne: true }];
+  else if(!couple) credits = [{ libelle: LIB, ...creditDe(forfait1 || 0, PLAFOND_SEUL) }];
+  else if(foyerCommun) credits = [{ libelle: LIB, ...creditDe((forfait1 || 0) + (forfait2 || 0), PLAFOND_COUPLE) }];
   else credits = [
-    { libelle: "Crédit d'impôt Service à la Personne * — " + nomDe(1), montant: c1.ci },
-    { libelle: "Crédit d'impôt Service à la Personne * — " + nomDe(2), montant: c1.ci }
+    { libelle: LIB + " — " + nomDe(1), ...creditDe(forfait1 || 0, PLAFOND_SEUL) },
+    { libelle: LIB + " — " + nomDe(2), ...creditDe(forfait2 || 0, PLAFOND_SEUL) }
   ];
 
   const brut = loyer + charges + para + (forfait1 || 0) + (forfait2 || 0) + courses;
@@ -441,7 +598,9 @@ function calcule(){
 
   // Montants standards du réseau, remplaçables au cas par cas.
   const fraisAuto = permanent ? 890 : 390;
-  const dgAuto = permanent ? loyer * 2 : 1200 * nbPers;
+  // Le dépôt de garantie suit la chambre, pas la personne :
+  // 2 mois du loyer de chaque chambre en permanent, 1 200 € par chambre en court séjour.
+  const dgAuto = permanent ? loyer * 2 : 1200 * logements.length;
 
   const modeFrais = radio("modeFrais"), modeDg = radio("dg");
   const frais = modeFrais === "autre" ? (Number($("frais").value) || 0) : fraisAuto;
@@ -453,29 +612,40 @@ function calcule(){
   if(modeDg === "auto") $("dgMontant").value = Math.round(dgAuto * 100) / 100;
   const offreActive = permanent && $("offre").checked;
 
-  return { couple, deuxChambres, conjointe, foyerCommun, permanent, nbPers,
+  const duree = permanent ? { k: 1, ok: true } : dureeSejour();
+
+  return { couple, deuxChambres, conjointe, foyerCommun, permanent, nbPers, duree, k: duree.k,
     logements, c1, c2, loyer, charges, para, niv1, niv2, forfait1, forfait2,
-    base1, base2, abattement, courses, credits, ciManuel, brut, rac, dg, frais,
+    base1, base2, abattement, courses, credits, ciManuel: permanent && ciManuel, brut, rac, dg, frais,
     modeFrais, modeDg, offreActive,
     racOffre: rac - 500 };
 }
 
+// Sur le document : Prénom NOM (« Mme Jeanne BASILE »), l'usage demandé par Capucine.
 function nomDe(i){
   const n = ($("nom" + i).value || "").trim(), p = ($("prenom" + i).value || "").trim();
-  const complet = [n, p].filter(Boolean).join(" ");
+  const complet = [p, n].filter(Boolean).join(" ");
   return complet || (i === 1 ? "Première personne" : "Seconde personne");
 }
-function identiteComplete(r){
-  const un = [$("civ1").value, nomDe(1)].filter(Boolean).join(" ");
-  if(!r.couple) return un;
-  return un + " et " + [$("civ2").value, nomDe(2)].filter(Boolean).join(" ");
+// Pour le titre de la ligne Notion : NOM Prénom, pour garder le tri alphabétique par nom.
+function nomTri(i){
+  const n = ($("nom" + i).value || "").trim(), p = ($("prenom" + i).value || "").trim();
+  return [n, p].filter(Boolean).join(" ") || nomDe(i);
 }
-function titreDocument(r){
-  const a = nomDe(1);
-  return r.couple ? a + " et " + nomDe(2) : a;
+// Prénom NOM tels que saisis, sans texte de remplacement.
+function nomSaisi(i){
+  return [($("prenom" + i).value || "").trim(), ($("nom" + i).value || "").trim()].filter(Boolean).join(" ");
+}
+// Une ligne par personne. Espace insécable : la civilité reste collée au prénom.
+function identites(r){
+  const une = i => nomSaisi(i) ? [$("civ" + i).value, nomSaisi(i)].filter(Boolean).join(" ") : "";
+  const l = (r.couple ? [une(1), une(2)] : [une(1)]).filter(Boolean);
+  return l.length ? l : ["—"];
 }
 
 /* --------------------------------------------------------------- rendu */
+// Chaque ligne du tableau est gardée telle qu'affichée, pour que le PDF fabriqué
+// par le serveur reprenne exactement l'écran.
 let LIGNES_DOC = [];
 const sansBalise = t => t.replace(/<[^>]+>/g, "");
 function ligne(libelleTexte, montant, style, precision){
@@ -484,64 +654,113 @@ function ligne(libelleTexte, montant, style, precision){
   return `<tr class="${style || ''}"><td>${libelleTexte}${p}</td><td class="mt">${montant}</td></tr>`;
 }
 
+let COURANT = null;
+
 function rendu(){
   interfaceDynamique();
   const r = calcule();
-  if(!r) return;
+  if(!r){ COURANT = null; return; }
 
   const iso = $("emission").value || aujourdhui();
   const jours = Number($("validite").value) || 30;
-  const titre = titreDocument(r);
-  const num = numeroDevis(titre + "|" + r.logements.map(c => c.ident).join("+") + "|" + r.niv1 + r.niv2, iso);
+  const num = "DEV-" + iso.replace(/-/g, "") + "-" + suffixeDevis;
+  const dest = identites(r);
 
-  $("d-titre").textContent = titre;
-  $("d-logo").src = LOGO;
   $("d-num").textContent = num;
   $("d-date").textContent = frDate(iso);
-  $("d-dest").textContent = identiteComplete(r);
-  $("d-adr").textContent = "-";
+  $("d-dest").replaceChildren(...dest.map(t => {
+    const d = document.createElement("div"); d.textContent = t; return d;
+  }));
 
   const objetChambres = r.logements.map(c => c.label).join(" et ");
-  $("d-objet").textContent = `Simulation de Reste à Charge - ${r.c1.maison} - ${objetChambres}`;
+  const objet = r.permanent
+    ? `Simulation de Reste à Charge - ${r.c1.maison} - ${objetChambres}`
+    : `Simulation de Court Séjour - ${r.c1.maison} - ${objetChambres}`;
+  $("d-objet").textContent = objet;
+  const texteDuree = r.permanent ? "" : "Durée du séjour : " + r.duree.libelle;
+  $("d-duree").style.display = r.permanent ? "none" : "";
+  $("d-duree").textContent = texteDuree;
 
   /* tableau */
   LIGNES_DOC = [];
-  const L = [`<tr><th>Détail mensuel</th><th>Montants TTC</th></tr>`];
-  r.logements.forEach(c => L.push(ligne(`Loyer ${c.label} (hors charges)`, euro(c.loyer))));
-  r.logements.forEach(c => L.push(ligne(
-    r.logements.length > 1 ? `Charges locatives ${c.label}` : "Charges locatives", euro(c.charges))));
-  if(r.para > 0) r.logements.forEach(c => {
-    if(c.para > 0) L.push(ligne(
-      r.logements.length > 1 ? `Charges parahôtelières ${c.label}` : "Charges parahôtelières", euro(c.para)));
+  const entete = r.permanent ? "Détail mensuel" : "Détail du séjour";
+  const L = [`<tr><th>${entete}</th><th>Montants TTC</th></tr>`];
+  let somme = 0;
+  const mt = v => {
+    const x = r.permanent ? v : Math.round(v * r.k * 100) / 100;
+    somme += x; return euro(x);
+  };
+  // Bloc logement groupé par chambre : loyer, charges parahôtelières (le cas échéant),
+  // charges locatives, puis la chambre suivante.
+  const plusieurs = r.logements.length > 1;
+  r.logements.forEach(c => {
+    L.push(ligne(`Loyer ${c.label} (hors charges)`, mt(c.loyer)));
+    if(c.para > 0) L.push(ligne(plusieurs ? `Charges parahôtelières ${c.label}` : "Charges parahôtelières", mt(c.para)));
+    L.push(ligne(plusieurs ? `Charges locatives ${c.label}` : "Charges locatives", mt(c.charges)));
   });
 
-  const precisionAbattement = r.conjointe ? "(abattement de 15 % — occupation conjointe)" : "";
+  const precision1 = r.deuxChambres ? `(${r.c1.label})` : "";
+  const precision2 = r.deuxChambres ? `(${r.c2.label})` : "";
+  // Occupation conjointe : forfait plein, puis l'abattement de 15 % sur sa propre ligne.
+  const abattement = base => r.conjointe
+    ? L.push(ligne("Abattement occupation conjointe (15 %)", mt(-base * r.abattement), "abat")) : 0;
   if(r.couple){
-    L.push(ligne(`Forfait d'Accompagnement AIDE ${r.niv1} — ${nomDe(1)}`, euro(r.forfait1), "", precisionAbattement));
-    L.push(ligne(`Forfait d'Accompagnement AIDE ${r.niv2} — ${nomDe(2)}`, euro(r.forfait2), "", precisionAbattement));
+    L.push(ligne(`Forfait d'Accompagnement AIDE ${r.niv1} — ${proteger(nomDe(1))}`, mt(r.conjointe ? r.base1 : r.forfait1), "", precision1));
+    abattement(r.base1);
+    L.push(ligne(`Forfait d'Accompagnement AIDE ${r.niv2} — ${proteger(nomDe(2))}`, mt(r.conjointe ? r.base2 : r.forfait2), "", precision2));
+    abattement(r.base2);
   } else {
-    L.push(ligne(`Forfait d'Accompagnement AIDE ${r.niv1}`, euro(r.forfait1)));
+    L.push(ligne(`Forfait d'Accompagnement AIDE ${r.niv1}`, mt(r.forfait1)));
   }
 
-  if(r.courses > 0) L.push(ligne("Provision - Courses collectives", euro(r.courses), "",
+  if(r.courses > 0) L.push(ligne("Provision - Courses collectives", mt(r.courses), "",
     r.couple ? "(2 personnes)" : ""));
 
-  L.push(ligne("<b>Total Brut</b>", euro(r.brut, true) + " /mois", "fond"));
-  r.credits.forEach(c => L.push(ligne(c.libelle, euro(c.montant))));
-  L.push(ligne("<b>Reste à Charge mensuel</b> <i>(avant aides individuelles spécifiques **)</i>",
-    euro(r.rac, true) + " /mois", "fond"));
+  if(r.permanent){
+    L.push(ligne("<b>Total Brut</b>", euro(r.brut, true) + " /mois", "fond"));
+    r.credits.forEach(c => L.push(ligne(proteger(c.libelle), euro(c.montant))));
+    L.push(ligne("<b>Reste à Charge mensuel</b> <i>(avant aides individuelles spécifiques **)</i>",
+      euro(r.rac, true) + " /mois", "fond"));
+  } else {
+    // Court séjour : un seul total, somme des lignes affichées (au centime près).
+    r.totalSejour = Math.round(somme * 100) / 100;
+    L.push(ligne("<b>Total du séjour</b>",
+      r.duree.ok ? euro(r.totalSejour) : "—", "fond"));
+  }
   $("d-lignes").innerHTML = L.join("");
+
+  /* couple : part de chacun, calculée sur le total tel qu'il est affiché */
+  let parPersonne = null;
+  if(r.couple && (r.permanent || r.duree.ok)){
+    const total = r.permanent ? Math.round(r.rac) : r.totalSejour;
+    const part = Math.round(total / 2 * 100) / 100;
+    // Séparateur de milliers ici (2 896 €), centimes seulement s'il y en a.
+    const fmt = v => v.toLocaleString("fr-FR", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }) + " €";
+    parPersonne = `Soit par personne : ${fmt(part)}${r.permanent ? "/mois" : " pour le séjour"}`;
+    $("d-pp").textContent = parPersonne;
+    $("d-pp").style.display = "";
+  } else $("d-pp").style.display = "none";
 
   /* à régler à l'entrée */
   // Sur un séjour permanent, le dépôt s'exprime en mois de loyer : le montant brut
   // effraie inutilement alors qu'il est restitué en fin de séjour.
-  const valeurDg = (r.modeDg === "auto" && r.permanent) ? "2 mois de loyer" : euro(r.dg);
-  $("d-entree").innerHTML =
-    `<div class="l"><span>Frais de Coordination (à l'entrée)</span><span>${euro(r.frais)}</span></div>
-     <div class="l"><span>Dépôt de garantie</span><span>${valeurDg}</span></div>`;
+  let valeurDg = euro(r.dg);
+  if(r.modeDg === "auto" && r.permanent)
+    valeurDg = r.deuxChambres ? "2 mois de loyer par chambre" : "2 mois de loyer";
+  else if(r.modeDg === "auto" && r.deuxChambres)
+    valeurDg = euro(r.dg) + " (1 200 € par chambre)";
+  const entree = [
+    { libelle: "Frais de Coordination (à l'entrée)", valeur: euro(r.frais) },
+    { libelle: "Dépôt de garantie", valeur: valeurDg }
+  ];
+  $("d-entree").innerHTML = entree
+    .map(e => `<div class="l"><span>${e.libelle}</span><span>${e.valeur}</span></div>`).join("");
 
   /* offre */
-  if(r.offreActive){
+  const texteOffre = r.offreActive
+    ? `Allègement de loyer de 500 € par mois pendant les trois premiers mois de séjour, soit 1 500 € au total. Le reste à charge mensuel s'établit ainsi à ${euro(r.racOffre, true)} sur cette période, puis à ${euro(r.rac, true)} à compter du quatrième mois.`
+    : null;
+  if(texteOffre){
     $("d-offre").style.display = "";
     $("d-offre").innerHTML =
       `<div class="t">Offre d'ouverture</div>
@@ -550,63 +769,90 @@ function rendu(){
        puis à ${euro(r.rac, true)} à compter du quatrième mois.`;
   } else $("d-offre").style.display = "none";
 
-  /* renvoi crédit d'impôt */
-  let renvoi;
-  if(!r.couple) renvoi = "(*) Crédit d'impôt au titre du service à la personne. Sur la base d'un montant total de dépenses éligibles de 13.500 € par an, soit de 6.750 € de crédit d'impôt (50%) sur l'année, correspondant à un montant mensualisé de 562,50 € - accessible à tous sans condition d'autonomie ni de ressources.";
-  else if(r.foyerCommun) renvoi = "(*) Crédit d'impôt au titre du service à la personne, apprécié au niveau du foyer fiscal. Le montant mensualisé de 625 € correspond à un crédit d'impôt annuel de 7.500 €, soit 50% d'un montant de dépenses éligibles de 15.000 € par an - accessible sans condition d'autonomie ni de ressources.";
-  else renvoi = "(*) Crédit d'impôt au titre du service à la personne. Chaque foyer fiscal bénéficie de son propre crédit d'impôt, calculé sur la base d'un montant de dépenses éligibles de 13.500 € par an, soit 6.750 € de crédit d'impôt (50%) sur l'année et 562,50 € par mois et par personne - accessible sans condition d'autonomie ni de ressources.";
-  $("d-renvoi1").textContent = renvoi;
+  /* page des aides : séjour permanent seulement, et si la case est cochée */
+  const avecVerso = r.permanent && $("avecVerso").checked;
+  const auVerso = (avec, sans) => avecVerso ? avec : sans;
+
+  /* renvois (*) et (**) : séjour permanent seulement, alignés sur la page des aides */
+  const sousPlafond = !r.ciManuel && r.credits.some(c => !c.plafonne);
+  let renvoi = null, renvoi2 = null;
+  if(r.permanent){
+    const assiette = "50 % du forfait d'accompagnement" + (r.conjointe ? " après abattement" : "");
+    const plafond = !r.couple
+      ? "dans la limite de 562,50 € par mois pour une personne seule (6 750 € par an)"
+      : r.foyerCommun
+        ? "dans la limite de 625 € par mois pour un couple du même foyer fiscal (7 500 € par an)"
+        : "dans la limite de 562,50 € par mois pour chaque foyer fiscal (6 750 € par an), chacun bénéficiant de son propre crédit";
+    renvoi = r.ciManuel
+      ? "(*) Crédit d'impôt services à la personne : montant retenu à titre exceptionnel pour cette simulation." + auVerso(" Les règles générales figurent au verso.", "")
+      : `(*) Crédit d'impôt services à la personne, ouvert à tous sans condition de ressources ni d'autonomie : ${assiette}, ${plafond}.` + auVerso(" Détail au verso.", "");
+    renvoi2 = "(**) Ce reste à charge ne tient pas compte de l'aide au logement ni de l'APA à domicile, qui dépendent de votre situation personnelle et peuvent encore le réduire" + auVerso(" (voir au verso)", "") + ". D'autres aides individuelles, de votre mutuelle par exemple, peuvent également s'y ajouter.";
+  }
+  $("d-renvoi1").textContent = renvoi || "";
+  $("d-renvoi1").style.display = renvoi ? "" : "none";
+  $("d-renvoi2").textContent = renvoi2 || "";
+  $("d-renvoi2").style.display = renvoi2 ? "" : "none";
 
   const texteValidite = `Simulation valable pour une durée de ${jours} jours à compter de sa date d'émission, soit jusqu'au ${frDate(ajouteJours(iso, jours))}.`;
   $("d-validite").textContent = texteValidite;
-  $("d-pied").textContent = titre;
+  const pied = r.couple ? [nomSaisi(1), nomSaisi(2)].filter(Boolean).join(" et ") : nomSaisi(1);
+  $("d-pied").textContent = pied;
+
+  $("verso").style.display = avecVerso ? "" : "none";
+
+  /* alertes de saisie */
+  const alertes = [];
+  if(!r.permanent && !r.duree.ok) alertes.push("Dates du séjour à compléter : la sortie doit être postérieure à l'entrée.");
+  if(r.permanent && Math.abs(r.rac - Math.round(r.rac)) > 0.001) alertes.push(`Reste à charge exact : ${euro(r.rac)}, arrondi à l'euro sur le document.`);
+  if(r.ciManuel) alertes.push("Crédit d'impôt saisi manuellement.");
+  if(r.permanent && sousPlafond) alertes.push("Crédit d'impôt sous le plafond : 50 % du forfait d'accompagnement.");
+  const m = maison();
+  if(m && m.statut === "3. PRE-OUVERTURE") alertes.push("Maison en pré-ouverture.");
+  $("avert").textContent = alertes.join(" ");
+  $("avert").className = alertes.length ? "msg visible" : "msg";
+
+  /* récapitulatif Notion : seules les lignes qui s'appliquent */
+  const titre = r.couple ? nomTri(1) + " et " + nomTri(2) : nomTri(1);
+  const recap = [
+    ["Maison", r.c1.maison],
+    ["Chambre" + (plusieurs ? "s" : ""), r.logements.map(c => c.label + " (" + c.ident + ")").join(" + ")],
+    ["Configuration", !r.couple ? "Une personne" : (r.deuxChambres ? "Couple, deux chambres" : "Couple, une chambre pour deux")],
+    ["Séjour", r.permanent ? "Permanent" : "Court séjour, " + r.duree.libelle],
+    r.permanent && r.couple ? ["Situation fiscale", r.foyerCommun ? "Foyer commun" : "Foyers séparés"] : null,
+    ["Niveau d'aide", r.couple ? "AIDE " + r.niv1 + " / AIDE " + r.niv2 : "AIDE " + r.niv1],
+    ["Numéro", num],
+    ["Émission", frDate(iso) + ", valable jusqu'au " + frDate(ajouteJours(iso, jours))],
+    r.permanent ? ["Total brut", euro(r.brut, true) + " /mois"] : null,
+    r.permanent ? ["Reste à charge", euro(r.rac, true) + " /mois" + (Math.abs(r.rac - Math.round(r.rac)) > 0.001 ? " (exact " + euro(r.rac) + ")" : "")] : null,
+    !r.permanent ? ["Total du séjour", r.duree.ok ? euro(r.totalSejour) : "dates à compléter"] : null,
+    parPersonne ? ["Par personne", parPersonne.replace("Soit par personne : ", "")] : null,
+    r.permanent ? ["Crédit d'impôt", r.credits.map(c => euro(c.montant)).join(" + ") + " (" + (r.ciManuel ? "saisi manuellement" : (sousPlafond ? "50 % du forfait, sous le plafond" : "plafond")) + ")"] : null,
+    r.offreActive ? ["Offre d'ouverture", "-500 €/mois sur 3 mois, soit " + euro(r.racOffre, true) + " /mois sur cette période"] : null,
+    ["Frais de coordination", euro(r.frais) + (r.modeFrais === "autre" ? " (montant forcé)" : "")],
+    ["Dépôt de garantie", euro(r.dg) + (r.modeDg === "autre" ? " (montant forcé)" : "")],
+    r.permanent && !avecVerso ? ["Page des aides", "non jointe"] : null,
+    ["Émis par", nomCommercial() || "-"]
+  ].filter(Boolean);
+  const forces = [r.ciManuel, r.modeFrais === "autre", r.modeDg === "autre"].some(Boolean);
+
+  $("resume").value = "Titre : " + titre + "\n" + recap.map(([a, b]) => a + " : " + b).join("\n");
 
   COURANT = {
+    version: 4,
     titre, numero: num, emission: iso, validite: ajouteJours(iso, jours),
-    destinataire: identiteComplete(r), objet: $("d-objet").textContent,
-    lignes: LIGNES_DOC.slice(),
-    entree: [
-      { libelle: "Frais de Coordination (à l'entrée)", valeur: euro(r.frais) },
-      { libelle: "Dépôt de garantie", valeur: valeurDg }
-    ],
-    offre: r.offreActive
-      ? `Allègement de loyer de 500 € par mois pendant les trois premiers mois de séjour, soit 1 500 € au total. Le reste à charge mensuel s'établit ainsi à ${euro(r.racOffre, true)} sur cette période, puis à ${euro(r.rac, true)} à compter du quatrième mois.`
-      : null,
-    renvoi1: renvoi,
-    texteValidite,
+    destinataire: dest, objet, duree: texteDuree || null,
+    entete, lignes: LIGNES_DOC.slice(), parPersonne,
+    entree, offre: texteOffre,
+    renvoi1: renvoi, renvoi2,
+    creditInclus: r.permanent, verso: avecVerso,
+    texteValidite, pied,
     commercialId: $("commercial").value || null,
     niveau: r.couple ? Math.max(r.niv1, r.niv2) : r.niv1,
     chambre: { ident: r.c1.ident, label: r.c1.label, selectNotion: r.c1.selectNotion,
                maison: r.c1.maison, maisonPage: r.c1.maisonPage },
-    resume: null
+    recap, forces,
+    resume: $("resume").value
   };
-
-  /* alertes de saisie */
-  const alertes = [];
-  if(Math.abs(r.rac - Math.round(r.rac)) > 0.001) alertes.push(`Reste à charge exact : ${euro(r.rac)}, arrondi à l'euro sur le document.`);
-  if(r.ciManuel) alertes.push("Crédit d'impôt saisi manuellement.");
-  $("avert").textContent = alertes.join(" ");
-  $("avert").className = alertes.length ? "msg visible" : "msg";
-
-  /* résumé Notion */
-  const resume =
-`Titre        : ${titre}
-Maison       : ${r.c1.maison}
-Chambre(s)   : ${r.logements.map(c => c.label + " (" + c.ident + ")").join(" + ")}
-Configuration: ${r.couple ? "Couple, chambre commune" : "Une personne"}
-Séjour       : ${r.permanent ? "Permanent" : "Court séjour"}
-Fiscalité    : ${r.couple ? (r.foyerCommun ? "Foyer commun" : "Foyers séparés") : "-"}
-AIDE         : ${r.couple ? "AIDE " + r.niv1 + " / AIDE " + r.niv2 : "AIDE " + r.niv1}
-Numéro       : ${num}
-Émission     : ${frDate(iso)} — validité ${frDate(ajouteJours(iso, jours))}
-Total brut   : ${euro(r.brut, true)}
-Reste à chg. : ${euro(r.rac, true)} (exact ${euro(r.rac)})
-Émis par     : ${nomCommercial() || "-"}
-Crédit impôt : ${r.ciManuel ? "saisi manuellement" : "calculé"}
-Offre        : ${r.offreActive ? "Ouverture, -500 €/mois sur 3 mois → " + euro(r.racOffre, true) : "non"}
-Entrée       : frais ${euro(r.frais)}${r.modeFrais === "autre" ? " (forcé)" : ""} + DG ${euro(r.dg)}${r.modeDg === "autre" ? " (forcé)" : ""}`;
-  $("resume").value = resume;
-  COURANT.resume = resume;
 }
 
 /* -------------------------------------------- pilotage de l'interface */
@@ -615,19 +861,31 @@ function interfaceDynamique(){
   const permanent = radio("sejour") === "permanent";
 
   $("bloc-p2").classList.toggle("cache", !couple);
-  $("bloc-fiscal").classList.toggle("cache", !couple);
+  $("bloc-fiscal").classList.toggle("cache", !couple || !permanent);   // la fiscalité ne sert qu'au crédit d'impôt
+  $("fs-ci").classList.toggle("cache", !permanent);
+  $("fs-duree").classList.toggle("cache", permanent);
+  const parDates = radio("modeDuree") === "dates";
+  $("bloc-duree-type").classList.toggle("cache", parDates);
+  $("bloc-duree-dates").classList.toggle("cache", !parDates);
+  $("bloc-occupation").classList.toggle("cache", !couple);
+  const deux = couple && radio("occupation") === "separee";
+  $("bloc-ch2").classList.toggle("cache", !deux);
+  $("lbl-ch1").textContent = deux ? "Chambre de la première personne" : "Chambre";
   $("bloc-frais").classList.toggle("cache", radio("modeFrais") !== "autre");
   $("bloc-dg").classList.toggle("cache", radio("dg") !== "autre");
   $("bloc-ci").classList.toggle("cache", radio("modeCi") !== "manuel");
 
+  $("lbl-verso").classList.toggle("cache", !permanent);
   $("offre").disabled = !permanent;
   if(!permanent) $("offre").checked = false;
   $("lbl-offre").classList.toggle("inactive", !permanent);
 }
 
 function remplirEquipe(){
+  const avant = $("commercial").value;
   $("commercial").innerHTML = '<option value="">—</option>'
     + EQUIPE.map(([id, nom]) => `<option value="${id}">${proteger(nom)}</option>`).join("");
+  if(avant && EQUIPE.some(([id]) => id === avant)) $("commercial").value = avant;
 }
 function nomCommercial(){
   const s = $("commercial");
@@ -635,16 +893,27 @@ function nomCommercial(){
 }
 
 function remplirMaisons(){
-  $("maison").innerHTML = PARC.map(m => `<option value="${m.c}">${m.n}</option>`).join("");
+  $("maison").innerHTML = PARC.map(m =>
+    `<option value="${proteger(m.code)}">${proteger(m.nom)}${m.statut === "3. PRE-OUVERTURE" ? " (pré-ouverture)" : ""}</option>`).join("");
 }
 function remplirChambres(){
   const m = maison();
-  if(!m){ $("chambre1").innerHTML = ""; return; }
-  $("chambre1").innerHTML = m.r.map(r => `<option value="${r[0]}">${libelle(r[1])}</option>`).join("");
+  if(!m){ $("chambre1").innerHTML = ""; $("chambre2").innerHTML = ""; return; }
+  $("chambre1").innerHTML = m.chambres.map(c => `<option value="${proteger(c.ident)}">${proteger(c.label)}</option>`).join("");
+  remplirChambre2();
+}
+function remplirChambre2(){
+  const m = maison(); if(!m) return;
+  const avant = $("chambre2").value, exclue = $("chambre1").value;
+  const options = m.chambres.filter(c => c.ident !== exclue);
+  $("chambre2").innerHTML = options.map(c => `<option value="${proteger(c.ident)}">${proteger(c.label)}</option>`).join("");
+  if(options.some(c => c.ident === avant)) $("chambre2").value = avant;
 }
 function ajusteNiveauxReel(){
   const c1 = chambre($("chambre1").value);
-  [["a1", c1], ["a2", c1]].forEach(([nom, c]) => {
+  const deux = radio("config") === "couple" && radio("occupation") === "separee";
+  const c2 = deux ? chambre($("chambre2").value) : c1;
+  [["a1", c1], ["a2", c2 || c1]].forEach(([nom, c]) => {
     if(!c) return;
     let bascule = false;
     document.querySelectorAll(`input[name="${nom}"]`).forEach(el => {
@@ -659,7 +928,9 @@ function ajusteNiveauxReel(){
   });
 }
 
-let COURANT = null;
+/* ------------------------------------------------------ grille et Notion */
+// Une copie gardée par une version précédente n'a pas le même format : on l'écarte.
+const grilleValide = d => d && Array.isArray(d.parc) && d.parc.every(m => m.code && Array.isArray(m.chambres) && "statut" in m);
 
 async function chargeGrille(){
   try{
@@ -667,19 +938,20 @@ async function chargeGrille(){
     if(rep.status === 401){ $("portail").classList.remove("cache"); return false; }
     if(!rep.ok) throw new Error("http " + rep.status);
     const data = await rep.json();
+    if(!grilleValide(data)) throw new Error("grille illisible");
     try{ localStorage.setItem("cj-grille", JSON.stringify(data)); }catch{}
     installe(data, false);
     return true;
   }catch(e){
     let cache = null;
-    try{ cache = localStorage.getItem("cj-grille"); }catch{}
-    if(!cache){ $("etat").textContent = "Grille indisponible et aucune copie locale. Reconnecte-toi au réseau."; return false; }
-    installe(JSON.parse(cache), true);
+    try{ cache = JSON.parse(localStorage.getItem("cj-grille") || "null"); }catch{}
+    if(!grilleValide(cache)){ $("etat").textContent = "Grille indisponible et aucune copie locale. Reconnecte-toi au réseau."; return false; }
+    installe(cache, true);
     return true;
   }
 }
 function installe(data, horsLigne){
-  PARC = adapteGrille(data);
+  PARC = data.parc;
   EQUIPE = (data.equipe || []).map(u => [u.id, u.nom]);
   EXTRAIT_LE = data.extraitLe;
   HORS_LIGNE = horsLigne;
@@ -693,6 +965,8 @@ async function demarre(){
   remplirChambres();
   ajusteNiveauxReel();
   if(!$("emission").value) $("emission").value = aujourdhui();
+  if(!$("dEntree").value) $("dEntree").value = aujourdhui();
+  if(!$("dSortie").value) $("dSortie").value = ajouteJours(aujourdhui(), 14);
   rendu();
   $("etat").textContent = HORS_LIGNE
     ? `Hors ligne. Grille en cache, extraite le ${frDate(EXTRAIT_LE)}. Vérifie les montants avant envoi.`
@@ -700,15 +974,41 @@ async function demarre(){
   $("etat").style.color = HORS_LIGNE ? "var(--alerte)" : "";
 }
 
+// Dernier devis validé : tant que la saisie ne change pas, un nouveau clic retélécharge
+// le même PDF au lieu de créer une seconde ligne dans Notion.
+let DERNIER = null;
+const empreinte = () => JSON.stringify(COURANT);
+
+function telecharge(base64, nom){
+  const octets = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([octets], { type: "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 async function creerLigne(){
   if(!COURANT) return;
+  if(DERNIER && DERNIER.empreinte === empreinte()){
+    if(DERNIER.pdf) telecharge(DERNIER.pdf, DERNIER.fichier);
+    montreMessage("Devis déjà enregistré dans Notion, PDF téléchargé à nouveau.", true, DERNIER.url);
+    return;
+  }
   if(!$("nom1").value.trim()){
-    montreMessage("Renseigne au moins le nom de la personne avant de créer la ligne.", false);
+    montreMessage("Renseigne au moins le nom de la personne avant de valider.", false);
+    return;
+  }
+  if(radio("sejour") === "court" && !dureeSejour().ok){
+    montreMessage("Complète les dates du séjour avant de valider.", false);
+    return;
+  }
+  if(HORS_LIGNE || !navigator.onLine){
+    montreMessage("Pas de connexion : le devis ne peut pas être enregistré dans Notion pour l'instant. Réessaie une fois en ligne.", false);
     return;
   }
   const b = $("creer");
   b.disabled = true;
-  montreMessage("Création en cours…", null);
+  montreMessage("Enregistrement dans Notion…", null);
   try{
     const rep = await fetch("/api/devis", {
       method: "POST",
@@ -717,13 +1017,33 @@ async function creerLigne(){
     });
     const data = await rep.json().catch(() => ({}));
     if(!rep.ok) throw new Error(data.erreur || ("http " + rep.status));
-    if(data.avertissement) montreMessage(data.avertissement, false, data.url);
-    else montreMessage("Ligne créée avec le PDF joint : " + data.fichier, true, data.url);
+    DERNIER = { empreinte: empreinte(), pdf: data.pdfBase64, fichier: data.fichier, url: data.url };
+    if(data.pdfBase64) telecharge(data.pdfBase64, data.fichier);
+    if(data.avertissement || !data.pdfBase64)
+      montreMessage((data.avertissement || "Ligne créée, mais le PDF n'a pas pu être fabriqué.") + " Préviens Gary avant d'envoyer quoi que ce soit.", false, data.url);
+    else {
+      const mel = data.email || {};
+      montreMessage("Devis enregistré dans Notion et PDF téléchargé : " + data.fichier
+        + (mel.envoye ? ". Copie envoyée par e-mail à " + mel.a + "." : (mel.motif ? ". E-mail non envoyé : " + mel.motif + "." : "")),
+        mel.envoye || !mel.motif || /pas encore configuré/.test(mel.motif), data.url);
+    }
+    b.textContent = "Télécharger à nouveau le PDF";
   }catch(e){
-    montreMessage("Création impossible (" + e.message + "). Le résumé ci-dessous est à recopier à la main.", false);
-    $("resume").classList.add("visible");
+    montreMessage("Enregistrement impossible (" + e.message + "). Aucun PDF n'a été produit. Réessaie dans un instant.", false);
   }finally{ b.disabled = false; }
 }
+
+// Toute modification après validation prépare un nouveau devis, avec un nouveau numéro.
+function apresModification(){
+  if(DERNIER && COURANT && DERNIER.empreinte !== empreinte()){
+    DERNIER = null;
+    tireSuffixe();
+    rendu();
+    $("creer").textContent = "Valider le devis";
+    $("msg-notion").className = "msg";
+  }
+}
+
 function montreMessage(texte, ok, url){
   const m = $("msg-notion");
   m.textContent = texte;
@@ -747,11 +1067,38 @@ $("form-cle").addEventListener("submit", async e => {
 ["prenom1", "prenom2"].forEach(id => imposeCasse($(id), enNomPropre));
 
 $("maison").addEventListener("change", () => { remplirChambres(); ajusteNiveauxReel(); rendu(); });
-$("chambre1").addEventListener("change", () => { ajusteNiveauxReel(); rendu(); });
-$("form").addEventListener("change", () => { ajusteNiveauxReel(); rendu(); });
-$("form").addEventListener("input", rendu);
+$("chambre1").addEventListener("change", () => { remplirChambre2(); ajusteNiveauxReel(); rendu(); });
+$("form").addEventListener("change", () => { ajusteNiveauxReel(); rendu(); apresModification(); });
+$("form").addEventListener("input", () => { rendu(); apresModification(); });
 $("form").addEventListener("submit", e => e.preventDefault());
-$("imprimer").addEventListener("click", () => window.print());
+
+// Nouveau devis : efface la saisie, garde « Émis par », tire un nouveau numéro.
+let attenteConfirmation = null;
+$("nouveau").addEventListener("click", () => {
+  const b = $("nouveau");
+  if(!attenteConfirmation){
+    b.textContent = "Effacer la saisie ?"; b.classList.add("confirmer");
+    attenteConfirmation = setTimeout(() => {
+      attenteConfirmation = null; b.textContent = "Nouveau devis"; b.classList.remove("confirmer");
+    }, 4000);
+    return;
+  }
+  clearTimeout(attenteConfirmation); attenteConfirmation = null;
+  b.textContent = "Nouveau devis"; b.classList.remove("confirmer");
+  const emetteur = $("commercial").value;
+  $("form").reset();
+  $("commercial").value = emetteur;
+  remplirMaisons(); remplirChambres(); ajusteNiveauxReel();
+  $("emission").value = aujourdhui();
+  $("dEntree").value = aujourdhui();
+  $("dSortie").value = ajouteJours(aujourdhui(), 14);
+  $("resume").classList.remove("visible");
+  $("msg-notion").className = "msg";
+  DERNIER = null; $("creer").textContent = "Valider le devis";
+  tireSuffixe();
+  rendu();
+  $("prenom1").focus();
+});
 $("creer").addEventListener("click", creerLigne);
 
 if("serviceWorker" in navigator){

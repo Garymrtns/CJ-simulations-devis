@@ -1,4 +1,4 @@
-// netlify/functions/grille.js
+// netlify/functions/grille.js — V4
 // Lit les bases CHAMBRES et MAISONS dans Notion et renvoie la grille à l'application.
 // Le jeton Notion reste ici, côté serveur. Il n'est jamais envoyé au téléphone.
 
@@ -65,11 +65,33 @@ function optionNotion(brut){
   if(/^T2/i.test(brut)) return "T2";
   return null;
 }
+// Noms affichés sur le devis, par nom Notion sans la mention de bâtiment.
+// Une maison absente de la liste garde son nom Notion mis en forme.
+const NOMS = {
+  "ASNIERES SUR SEINE": "Asnières-sur-Seine",
+  "BAGNEUX BRG LA REINE": "Bagneux Bourg-la-Reine",
+  "BORDEAUX CAUDERAN": "Bordeaux Caudéran",
+  "BORDEAUX FONDAUDEGE": "Bordeaux Fondaudège",
+  "CHAVILLE STE MARIE": "Chaville Sainte-Marie",
+  "CHOISY LE ROI": "Choisy-le-Roi",
+  "COLOMBES FELIX FAURE": "Colombes Félix Faure",
+  "GARCHES POINCARE": "Garches Poincaré",
+  "JOUY-EN-JOSAS": "Jouy-en-Josas",
+  "PARIS 12 - PICPUS": "Paris 12 - Picpus",
+  "PARIS 8 - GEORGE V": "Paris 8 - George V",
+  "PARIS 9 - MADELEINE": "Paris 9 - Madeleine",
+  "VILLENNES / SEINE": "Villennes-sur-Seine"
+};
+// Les bâtiments A et B d'un même site sont deux pages MAISONS : « MASSY (A) », « MASSY (B) ».
+const sansBatiment = brut => brut.replace(/\s*\([AB]\)\s*$/i, "").trim();
 // "13 - PARIS 8 - GEORGE V" -> "Paris 8 - George V"
 function nomCommercial(brut){
-  const sans = brut.replace(/^\d+\s*-\s*/, "");
-  return sans.toLowerCase().replace(/(^|[\s\-/'])([a-zà-ÿ0-9])/g, (_, a, b) => a + b.toUpperCase());
+  const base = sansBatiment(brut).replace(/^\d+\s*-\s*/, "");
+  if(NOMS[base.toUpperCase()]) return NOMS[base.toUpperCase()];
+  return base.toLowerCase().replace(/(^|[\s\-/'])([a-zà-ÿ0-9])/g, (_, a, b) => a + b.toUpperCase());
 }
+// Seules les maisons ouvertes ou en pré-ouverture sont proposées à la commercialisation.
+const STATUTS = ["1. RUN", "2. RAMP-UP", "3. PRE-OUVERTURE"];
 
 // Membres de l'espace, pour la liste « Émis par ». Les robots sont écartés.
 async function equipe(){
@@ -96,13 +118,20 @@ async function construis(){
   const parMaison = new Map();
   for(const m of maisons){
     const nom = texte(m.properties, "Nom");
-    if(!nom) continue;
-    parMaison.set(m.id, { page: m.id, brut: nom, nom: nomCommercial(nom) });
+    const statut = ((m.properties["Statut"] || {}).select || {}).name || "";
+    if(!nom || !STATUTS.includes(statut)) continue;
+    const bat = (nom.match(/\(([AB])\)\s*$/i) || [])[1];
+    parMaison.set(m.id, { page: m.id, nom: nomCommercial(nom), statut,
+      batiment: bat ? bat.toUpperCase() : null,
+      code: texte(m.properties, "CODE") || sansBatiment(nom) });
   }
 
+  // Un site regroupe ses bâtiments A et B : même CODE, même nom commercial.
+  // Chaque chambre garde la page de son propre bâtiment, pour la relation du devis.
   const parc = new Map();
   for(const c of chambres){
     const p = c.properties;
+    if(p["Chambre Jeune"] && p["Chambre Jeune"].checkbox) continue;
     const ident = texte(p, "N° Ident.");
     const loyer = nombre(p, "Loyer (TTC)");
     const a1 = nombre(p, "Aide 1 (TTC)");
@@ -113,16 +142,24 @@ async function construis(){
     const maison = rel.length ? parMaison.get(rel[0].id) : null;
     if(!maison) continue;
 
-    if(!parc.has(maison.page)){
-      // L'identifiant doit être la page complète : les UUID Notion partagent
-      // souvent leurs premiers caractères, un préfixe court n'est pas unique.
-      parc.set(maison.page, { code: maison.page, nom: maison.nom, page: maison.page, chambres: [] });
+    const cle = maison.code + "|" + maison.nom;
+    if(!parc.has(cle)){
+      parc.set(cle, { code: cle, nom: maison.nom, statut: maison.statut, chambres: [] });
     }
-    const brutLabel = texte(p, "N° CH.") || ident;
-    parc.get(maison.page).chambres.push({
+    const site = parc.get(cle);
+    // Statut du site : le plus avancé de ses bâtiments (RUN avant RAMP-UP avant PRE-OUVERTURE).
+    if(STATUTS.indexOf(maison.statut) < STATUTS.indexOf(site.statut)) site.statut = maison.statut;
+    let brutLabel = texte(p, "N° CH.") || ident;
+    // Sur un site à deux bâtiments, le libellé doit dire lequel : « Chambre 4 - B ».
+    // Certaines maisons le portent déjà dans Notion, d'autres non (Colombes Félix Faure).
+    if(maison.batiment && !new RegExp("-\\s*" + maison.batiment + "\\s*$", "i").test(brutLabel)){
+      brutLabel += " - " + maison.batiment;
+    }
+    site.chambres.push({
       ident,
       label: libelle(brutLabel),
       selectNotion: optionNotion(brutLabel),
+      maisonPage: maison.page,
       loyer,
       charges: nombre(p, "Charges (TTC)") || 0,
       para: nombre(p, "Parahôt. (TTC)") || 0,
@@ -135,7 +172,7 @@ async function construis(){
   const liste = [...parc.values()]
     .filter(m => m.chambres.length)
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-  liste.forEach(m => m.chambres.sort((a, b) => a.ident.localeCompare(b.ident, "fr")));
+  liste.forEach(m => m.chambres.sort((a, b) => a.ident.localeCompare(b.ident, "fr", { numeric: true })));
 
   return { extraitLe: new Date().toISOString().slice(0, 10), parc: liste, equipe: membres };
 }
