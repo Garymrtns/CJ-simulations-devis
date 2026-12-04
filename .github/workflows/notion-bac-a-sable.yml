@@ -1,0 +1,23 @@
+# Tests de compatibilité Notion de L'Application - Chez Jeannette.
+# Ne touche QUE le bac à sable Notion. Lancé à chaque envoi sur la branche
+# test/notion-bac-a-sable, ou à la main depuis l'onglet Actions.
+name: Notion · bac à sable
+
+on:
+  push:
+    branches: [test/notion-bac-a-sable]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tests sur le bac à sable Notion
+        env:
+          NOTION_TEST_TOKEN: ${{ secrets.NOTION_TEST_TOKEN }}
+        run: node tests/notion-bac-a-sable.mjs
