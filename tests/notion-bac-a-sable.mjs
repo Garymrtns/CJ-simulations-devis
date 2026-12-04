@@ -200,6 +200,24 @@ async function t7Debit() {
   noter('7. Limite de débit', 'INFO', `15 requêtes simultanées : ${n429} refusées en 429, ${statuts.filter((s) => s === 200).length} acceptées`);
 }
 
+async function t8Automatisation() {
+  // Une automatisation Notion « TEST API - page ajoutée » coche « Automatisation OK »
+  // à chaque nouvelle page de TEST · OCCUPATIONS. On vérifie qu'elle se déclenche
+  // aussi quand c'est l'application (le jeton) qui crée la page.
+  const r = await creerOccupation('TEST API automatisation', '2027-07-01', '2027-07-02');
+  if (r.status !== 200) return noter('8. Automatisation Notion', 'KO', `création refusée HTTP ${r.status}`);
+  const debut = Date.now();
+  while (Date.now() - debut < 90000) {
+    await pause(5000);
+    const lu = await notion('GET', `/pages/${r.json.id}`);
+    const coche = lu.json.properties && lu.json.properties['Automatisation OK'] && lu.json.properties['Automatisation OK'].checkbox;
+    if (coche) {
+      return noter('8. Automatisation Notion', 'OK', `déclenchée sur une page créée par l'application, en ${Math.round((Date.now() - debut) / 1000)} s environ`);
+    }
+  }
+  noter('8. Automatisation Notion', 'KO', "pas déclenchée en 90 s sur une page créée par l'application : les e-mails et actions automatiques devront être faits par l'application");
+}
+
 async function nettoyer() {
   let n = 0;
   for (const id of crees) {
@@ -237,6 +255,7 @@ async function main() {
     await t5Archivage();
     await t6RelationsLongues();
     await t7Debit();
+    await t8Automatisation();
   } catch (e) {
     noter('Erreur inattendue', 'KO', String(e && e.message));
   } finally {
