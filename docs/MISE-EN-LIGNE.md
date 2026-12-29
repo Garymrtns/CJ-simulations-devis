@@ -22,7 +22,13 @@ Fait le 29/12/2026 : ID d'application (client) `3379649d-9034-41ee-b23a-2106c568
 
 Ne pas réutiliser l'inscription qui envoie les e-mails (M365_CLIENT_ID) : elle a des droits d'application (Mail.Send) qu'il vaut mieux tenir séparés de la connexion des personnes.
 
-## 3. Notion : connexion « L'Application CJ » (facultatif mais conseillé)
+## 3. Notion : accès aux bases
+
+Choix de Gary le 29/12/2026 : pas de connexion dédiée pour l'instant. La connexion existante « DEVIS/SIMULATION » (jeton NOTION_TOKEN, partagé avec le simulateur actuel) a été ouverte aux 8 bases : SENIORS, OCCUPATIONS, CHAMBRES, MAISONS PARTAGEES, PROSPECTS CHAUDS, SAISIES COMMERCIALES, DEVIS, DEVIS / SIMULATIONS. Conséquence assumée : ce jeton peut écrire dans toutes ces bases. Une connexion dédiée reste possible plus tard (procédure ci-dessous).
+
+Si une base manque, L'Application affiche « L'Application n'a pas accès à la base Notion « … » ».
+
+### Connexion dédiée « L'Application CJ » (optionnelle)
 
 1. notion.so/profile/integrations › Nouvelle intégration › Interne, espace Chez Jeannette, nom `L'Application CJ`.
 2. Capacités : lire, mettre à jour et insérer du contenu ; informations utilisateurs **avec adresses e-mail** (pour « Émis par »).
