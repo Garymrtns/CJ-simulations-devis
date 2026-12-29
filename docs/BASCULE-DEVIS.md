@@ -25,10 +25,13 @@ Contenu : 1 016 lignes créées en 2026 (396 Brouillon, 254 Envoyé, 45 Refusé,
 
 L'Application numérote OCC-(plus grand numéro + 1). Sur les 12 dernières occupations, le N° OCC suit l'ID auto avec un écart constant de 14 (OCC-0282 = ID 296). L'API ne donne pas accès aux automatisations : à vérifier à la main dans OCCUPATIONS (menu ⚡). Si une automatisation remplit déjà le N° OCC, il faut choisir qui numérote, pour éviter deux numéros concurrents.
 
-## Changements Notion proposés, non faits (validation requise)
+## Changements Notion
 
-1. Relier la nouvelle base DEVIS à MAISONS dans les deux sens (colonne « Devis (application) » dans MAISONS), pour voir les nouveaux devis depuis la fiche de la maison.
-2. Vues de la nouvelle base DEVIS pour l'équipe : « Mes devis », « Par maison », « À relancer » (Envoyé depuis plus de 15 jours).
-3. Page COMMERCIAL : remplacer le lien OUTILS vers DEVIS / SIMULATIONS par la nouvelle base DEVIS, garder l'ancienne sous un titre « Archives ».
-4. Guide : mention des anciens devis dans « Faire entrer quelqu'un » et « Ajouter un prospect chaud ».
-5. Le jour de la bascule : verrouiller l'ancienne base (pas de suppression) et ajouter « Archive, ne plus utiliser » à sa description.
+Appliqués le 29/12/2026 (validés par Gary) :
+- Base DEVIS : vues « Mes devis » (Émis par = moi), « Par maison » (groupée), « À relancer » (ni Accepté, ni Refusé, ni Expiré, ni Doublon ; les plus anciens en premier).
+- Page COMMERCIAL : l'encadré OUTILS pointe vers la nouvelle base DEVIS ; DEVIS / SIMULATIONS est descendue dans la liste du bas, intacte.
+- Guide : mention des anciens devis dans « Faire entrer quelqu'un » et « Ajouter un prospect chaud ».
+
+Non retenu pour l'instant : relation DEVIS ↔ MAISONS à double sens.
+
+Jour de la bascule : verrouiller l'ancienne base (pas de suppression) et ajouter « Archive, ne plus utiliser » à sa description.
