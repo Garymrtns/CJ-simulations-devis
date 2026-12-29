@@ -79,7 +79,7 @@ function repriseDevis(dv) {
   P1.remplit({ nom, prenom: prenom.join(" ") });
   if (dv.chambre) ch1.fixe(dv.chambre.id);
   const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
-  $("repris").innerHTML = `Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}).` + (vieux ? "<br>⚠ Devis de plus de 30 jours : vérifiez qu'il est toujours d'actualité." : "") + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? "<br>⚠ Devis au statut « " + esc(dv.statut) + " »." : "");
+  $("repris").innerHTML = `Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}).` + (dv.ancien ? "<br>Ancien devis : la fiche est pré-remplie, mais il ne peut pas être relié au prospect. Faites un nouveau devis si besoin." : "") + (vieux ? "<br>⚠ Devis de plus de 30 jours : vérifiez qu'il est toujours d'actualité." : "") + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? "<br>⚠ Devis au statut « " + esc(dv.statut) + " »." : "");
   $("repris").hidden = false;
 }
 async function autresProspects() {
@@ -120,7 +120,7 @@ finalisation($("fin"), "prospect", () => {
       ["Confiance", etat.confiance], ["Type de séjour envisagé", $("type").value], ["Arrivée au plus tard", dateFr(arrivee)],
       ...(R.estCourt($("type").value) ? [["Durée", $("duree").value]] : []), ...(etat.devis ? [["Devis relié", etat.devis.titre]] : [])],
     corps: { personnes, chambres, confiance: etat.confiance, typeSejour: $("type").value, delai, arrivee, duree: $("duree").value || null,
-      commentaire: $("commentaire").value, devisId: etat.devis ? etat.devis.id : null, devisTitre: etat.devis ? etat.devis.titre : null,
+      commentaire: $("commentaire").value, devisId: etat.devis && !etat.devis.ancien ? etat.devis.id : null, devisTitre: etat.devis ? etat.devis.titre : null,
       dejaSuivi: etat.origine !== "nouveau", autresProspects: Object.fromEntries([...document.querySelectorAll("[data-autre]")].map((x) => [x.dataset.autre, x.value])) },
   };
 });

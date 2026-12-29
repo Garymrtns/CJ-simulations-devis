@@ -109,17 +109,32 @@ export default async (req) => {
     }
 
     if (type === "devis") {
-      // Base DEVIS de L'Application : toutes les données sont en colonnes.
-      const pages = await requete("DEVIS", { property: "Nom", title: { contains: q } }, [{ timestamp: "created_time", direction: "descending" }], 15);
-      const chambres = new Map((await parc()).map((x) => [x.id, x]));
-      return Response.json({ resultats: pages.map((p) => {
-        const ch = chambres.get((lit(p, "Chambre") || [])[0]) || null;
-        const cree = (p.created_time || "").slice(0, 10);
+      // Base DEVIS de L'Application d'abord, puis l'ancienne base DEVIS / SIMULATIONS (lecture seule).
+      const tri = [{ timestamp: "created_time", direction: "descending" }];
+      const [pages, anciens, leParc] = await Promise.all([
+        requete("DEVIS", { property: "Nom", title: { contains: q } }, tri, 15),
+        DS.DEVIS_ANCIEN === "aucune" ? [] : requete("DEVIS_ANCIEN", { property: "title", title: { contains: q } }, tri, 10).catch(() => []),
+        parc(),
+      ]);
+      const chambres = new Map(leParc.map((x) => [x.id, x]));
+      const resume = (ch) => (ch ? { id: ch.id, ident: ch.ident, numero: ch.numero, maison: ch.maison } : null);
+      const jour = (p) => (p.created_time || "").slice(0, 10);
+      const nouveaux = pages.map((p) => {
+        const ch = chambres.get((lit(p, "Chambre") || [])[0]) || null, cree = jour(p);
         return { id: p.id, url: p.url, titre: lit(p, "Nom"), numero: lit(p, "N° devis"), cree, statut: lit(p, "Statut"), niveau: lit(p, "Niveau d'aide"),
           typeSejour: lit(p, "Type de séjour"), configuration: lit(p, "Configuration"), entree: lit(p, "Entrée"), sortie: lit(p, "Sortie"),
-          chambre: ch ? { id: ch.id, ident: ch.ident, numero: ch.numero, maison: ch.maison } : null,
+          chambre: resume(ch), ancien: false,
           detail: [cree.split("-").reverse().join("/"), lit(p, "Statut"), ch ? ch.maison + ", " + ch.numero : "", lit(p, "Niveau d'aide")].filter(Boolean).join(" · ") };
-      }) });
+      });
+      const vieux = anciens.map((p) => {
+        // Chambre : la fiche si L'Application l'a remplie, sinon rien (l'ancienne colonne « Chambre » est une simple liste).
+        const ch = chambres.get((lit(p, "Chambre (fiche)") || [])[0]) || null, cree = jour(p);
+        return { id: p.id, url: p.url, titre: (lit(p, "") || "").trim(), numero: null, cree, statut: lit(p, "Statut du devis"), niveau: lit(p, "AIDE"),
+          typeSejour: lit(p, "Type de séjour"), configuration: lit(p, "Configuration"), entree: null, sortie: null,
+          chambre: resume(ch), ancien: true,
+          detail: ["Ancien devis", cree.split("-").reverse().join("/"), lit(p, "Statut du devis"), ch ? ch.maison + ", " + ch.numero : lit(p, "Chambre"), lit(p, "AIDE")].filter(Boolean).join(" · ") };
+      }).filter((r) => r.titre);
+      return Response.json({ resultats: [...nouveaux, ...vieux] });
     }
     return Response.json({ erreur: "Type de recherche inconnu" }, { status: 400 });
   } catch (e) {

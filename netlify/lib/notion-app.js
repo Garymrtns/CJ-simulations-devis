@@ -22,6 +22,8 @@ export const DS = {
   SAISIES: ds("SAISIES", "42b70343-bf38-815e-9ff1-000be4855ddb"),
   DEVIS: ds("DEVIS", "44570343-bf38-81ee-89ad-000bc4dce927"), // base DEVIS de L'Application (29/12/2026)
   MAISONS: ds("MAISONS", "1fc70343-bf38-80c7-9835-000b6257ed39"),
+  // Ancienne base DEVIS / SIMULATIONS : lue seulement (recherche « anciens devis »). "aucune" la désactive.
+  DEVIS_ANCIEN: ds("DEVIS_ANCIEN", "2ae70343-bf38-802d-9627-000b5df4e3eb"),
 };
 
 /** Colonnes écrites par l'application, contrôlées au démarrage de chaque saisie. */

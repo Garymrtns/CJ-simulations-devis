@@ -55,7 +55,7 @@ async function senior(p, suivi) {
   return { id: page.id, nom, cree: true };
 }
 
-async function creeOccupation({ seniorId, chambreId, type, entree, fin, couple, devisId }, suivi) {
+async function creeOccupation({ seniorId, chambreId, type, entree, fin, couple, devisId, devisAncienId }, suivi) {
   const numero = await prochainNumeroOcc();
   const props = {
     "N° OCC": P.titre(numero), SENIORS: P.liens([seniorId]), CHAMBRES: P.liens([chambreId]),
@@ -64,6 +64,8 @@ async function creeOccupation({ seniorId, chambreId, type, entree, fin, couple, 
   };
   if (R.estCourt(type) && fin) { props["Date Sortie"] = P.date(fin); props["Fin immersion / Temp."] = P.date(fin); }
   if (devisId) props["Devis (application)"] = P.liens([devisId]);
+  // Ancien devis (DEVIS / SIMULATIONS) : relié par la colonne existante « Simulation (devis) », sans toucher à l'ancienne base.
+  if (devisAncienId) props["Simulation (devis)"] = P.liens([devisAncienId]);
   const page = await creePage("OCCUPATIONS", props);
   suivi.cree.push(`occupation ${numero}`);
   suivi.occCreees.push(page.id);
@@ -151,7 +153,7 @@ const PARCOURS = {
     for (const p of personnes) seniors.push(await senior(p, suivi));
     if (couple) await lieConjoints(seniors[0].id, seniors[1].id);
     for (const [i, p] of personnes.entries()) {
-      occs.push(await creeOccupation({ seniorId: seniors[i].id, chambreId: p.chambreId, type: p.sejour.type, entree: p.sejour.entree, fin: p.sejour.fin, couple: memeChambre, devisId: d.devisId }, suivi));
+      occs.push(await creeOccupation({ seniorId: seniors[i].id, chambreId: p.chambreId, type: p.sejour.type, entree: p.sejour.entree, fin: p.sejour.fin, couple: memeChambre, devisId: d.devisId, devisAncienId: d.devisAncienId }, suivi));
     }
     for (const pid of d.prospectIds || []) await majPage(pid, { Statut: P.choix(await option("PROSPECTS", "Statut", "Converti")) });
     if (d.devisId) await majPage(d.devisId, { Statut: P.choix(await option("DEVIS", "Statut", "Accepté")) });

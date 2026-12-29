@@ -132,3 +132,12 @@ test("valeur de liste inconnue : refusée au lieu d'être créée", async () => 
   assert.match((await r.json()).erreur, /Genre/);
   assert.equal(Object.values(pages).filter((p) => p._base === "SENIORS").length, 0);
 });
+
+test("arrivée depuis un ancien devis : relié par « Simulation (devis) », l'ancienne base n'est pas modifiée", async () => {
+  const r = await envoie("arrivee", { personnes: [{ nom: "durand", prenom: "paul", genre: "Masculin", niveau: "AIDE 2", chambreId: "p1", sejour: { type: "PERMANENT", entree: futur(8) } }], devisAncienId: "ancien-1" });
+  assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
+  const occ = Object.values(pages).find((p) => p._base === "OCCUPATIONS");
+  assert.deepEqual(occ.properties["Simulation (devis)"].relation, [{ id: "ancien-1" }]);
+  assert.equal(occ.properties["Devis (application)"], undefined);
+  assert.ok(!appels.some((a) => a.startsWith("PATCH /v1/pages/ancien-1")));
+});

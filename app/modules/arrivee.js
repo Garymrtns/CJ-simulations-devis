@@ -65,7 +65,7 @@ function depuisDevis(dv) {
   P1.remplit({ ...decoupe(dv.titre), niveau: dv.niveau });
   if (dv.chambre) ch1.fixe(dv.chambre.id);
   const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
-  $("repris").innerHTML = `<p class="encadre info">Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}). Il sera relié à l'occupation et passera en « Accepté ».</p>`
+  $("repris").innerHTML = `<p class="encadre info">Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}). ${dv.ancien ? "Ancien devis : il sera relié à l'occupation (colonne « Simulation (devis) »), son statut ne change pas." : "Il sera relié à l'occupation et passera en « Accepté »."}</p>`
     + (vieux ? '<p class="encadre attention">Devis de plus de 30 jours : vérifiez qu\'il est toujours valable.</p>' : "")
     + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? `<p class="encadre attention">Devis au statut « ${esc(dv.statut)} ».</p>` : "");
 }
@@ -99,7 +99,7 @@ finalisation($("fin"), "arrivee", () => {
     lignes: [["Personne(s)", personnes.map((p) => R.nomFiche(p.nom, p.prenom)).join(" et ")], ["Chambre", libelleChambre(chambreParId(c1)) + (c2 && c2 !== c1 ? " et " + libelleChambre(chambreParId(c2)) : "")],
       ["Type de séjour", s.type], ["Date d'entrée", dateFr(s.entree)], ...(R.estCourt(s.type) ? [["Date de fin", dateFr(s.fin)]] : []),
       ["Niveau d'accompagnement", personnes.map((p) => p.niveau).join(" / ")], ["Origine", { prospect: "Prospect chaud (passera en Converti)", devis: "Devis (passera en Accepté)", aucun: "Première arrivée sans suivi" }[etat.origine]]],
-    corps: { personnes, prospectIds: etat.origine === "prospect" ? (couple ? etat.prospects : etat.prospects.slice(0, 1)) : [], devisId: etat.devis ? etat.devis.id : null,
+    corps: { personnes, prospectIds: etat.origine === "prospect" ? (couple ? etat.prospects : etat.prospects.slice(0, 1)) : [], devisId: etat.devis && !etat.devis.ancien ? etat.devis.id : null, devisAncienId: etat.devis && etat.devis.ancien ? etat.devis.id : null,
       origine: { prospect: "Prospect chaud, passé en « Converti »", devis: "Devis, passé en « Accepté »", aucun: "Première arrivée sans suivi" }[etat.origine] },
   };
 });
