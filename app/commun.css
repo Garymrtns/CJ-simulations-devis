@@ -1,6 +1,6 @@
 /* L'Application · Chez Jeannette — styles communs à tous les modules (charte 2026, voir docs/CHARTE.md).
    Le module Devis garde ses propres styles (repris du simulateur), avec les mêmes variables. */
-:root{
+:root{color-scheme:light;
   --indigo:#3C33C3;--indigo-dark:#2B2E71;--plan:#EBEBFA;--papier:#fff;--encre:#2B2E71;
   --texte2:#46437F;--sourdine:#5B5799;--trait:#DCDAF0;--champ-trait:#8F89C4;--corail:#FF8859;
   --ok-texte:#1D6064;--ok-fond:#E3F5F6;--modif-texte:#7A2E0E;--modif-fond:#FFEDE4;
@@ -61,13 +61,21 @@ textarea{min-height:84px;resize:vertical}
 @media (max-width:720px){
   .grille-2{grid-template-columns:1fr}
   main{padding:20px 14px 48px}
-  .barre-in{padding:10px 14px}
-  .barre .salut{font-size:13px}.barre .salut b{font-size:19px}
   .carte{padding:16px}
   h1{font-size:22px}
   .actions .bouton{flex:1 1 100%}
 }
-@media (max-width:430px){
-  .barre .salut{display:none}
-  .barre nav{margin-left:auto}
+
+/* Barre du haut sur téléphone : logo + bouton « Menu », liens dans un panneau déroulant */
+.menu-bouton{display:none;margin-left:auto;align-items:center;gap:8px;font:600 14px/1 Poppins,"Helvetica Neue",Arial,sans-serif;color:var(--indigo);background:var(--plan);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.menu-bouton[hidden]{display:none!important}
+.menu-bouton .barres{display:inline-block;width:16px;height:2px;background:currentColor;border-radius:2px;box-shadow:0 -5px 0 currentColor,0 5px 0 currentColor}
+@media (max-width:720px){
+  .barre-in{flex-wrap:wrap;gap:10px;padding:10px 14px}
+  .barre .logo-cj{width:96px}
+  .barre .salut{display:none!important}
+  .menu-bouton{display:inline-flex}
+  .barre nav{display:none!important;flex-basis:100%;flex-direction:column;gap:2px;margin:2px 0 0;padding-top:8px;border-top:1px solid var(--trait)}
+  .barre.ouvert nav{display:flex!important}
+  .barre nav a{padding:12px 10px;font-size:15px;border-radius:10px}
 }

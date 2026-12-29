@@ -5,21 +5,29 @@
 //   /api/recherche?type=devis&q=...
 //   /api/recherche?type=seniors&q=...
 import { autorise, configAuth, lisSession } from "../lib/session.js";
-import { requete, lit, occupation, notion, DS } from "../lib/notion-app.js";
+import { requete, lit, occupation, notion, DS, COLONNES_OCC } from "../lib/notion-app.js";
+import { getStore } from "@netlify/blobs";
 import { estAnnulee, resumeDispo } from "../../app/regles.js";
 
 const STATUTS_OUVERTS = ["1. RUN", "2. RAMP-UP", "3. PRE-OUVERTURE"];
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 let cacheParc = null;
+const FRAIS = 60 * 1000; // en dessous : servi tel quel
+const PERIME = 15 * 60 * 1000; // au-delà : recalculé avant de répondre
+let magasin;
+function stock() {
+  if (process.env.NOTION_DS_CHAMBRES) return null; // bac à sable et tests : pas de cache partagé
+  try { return (magasin ||= getStore({ name: "cache-parc", consistency: "strong" })); } catch { return null; }
+}
+const cle = () => "parc-" + DS.CHAMBRES;
 
-/** Chambres commercialisables avec leurs séjours en cours et à venir (cache 60 s). */
-export async function parc() {
-  if (cacheParc && Date.now() - cacheParc.t < 60000) return cacheParc.v;
+/** Calcul complet : chambres commercialisables avec leurs séjours en cours et à venir et les prospects actifs. */
+async function calculeParc() {
   const [chambres, maisons, occs, prospects] = await Promise.all([
-    requete("CHAMBRES", undefined, undefined, 1000),
-    notion(`/data_sources/${DS.MAISONS}/query`, { page_size: 100 }).then((r) => r.results),
-    requete("OCCUPATIONS", { or: [{ property: "Date Sortie", date: { is_empty: true } }, { property: "Date Sortie", date: { on_or_after: aujourdhui() } }] }, undefined, 2000),
-    requete("PROSPECTS", { property: "Statut", select: { equals: "Actif" } }, undefined, 500).catch(() => []),
+    requete("CHAMBRES", undefined, undefined, 1000, ["N° Ident.", "N° CH.", "Chambre Jeune", "🏠 Maisons Partagées"]),
+    requete("MAISONS", undefined, undefined, 200, ["Nom", "Statut"]),
+    requete("OCCUPATIONS", { or: [{ property: "Date Sortie", date: { is_empty: true } }, { property: "Date Sortie", date: { on_or_after: aujourdhui() } }] }, undefined, 2000, COLONNES_OCC),
+    requete("PROSPECTS", { property: "Statut", select: { equals: "Actif" } }, undefined, 500, ["Prospect", "Chambres visées"]).catch(() => []),
   ]);
   const prospectsParChambre = new Map();
   for (const p of prospects) for (const c of lit(p, "Chambres visées") || []) (prospectsParChambre.get(c) || prospectsParChambre.set(c, []).get(c)).push({ id: p.id, titre: lit(p, "Prospect") });
@@ -36,18 +44,50 @@ export async function parc() {
     const maisonId = (lit(c, "🏠 Maisons Partagées") || [])[0];
     if (!nomMaison.has(maisonId)) continue;
     const ident = lit(c, "N° Ident.");
-    const occupations = (parChambre.get(c.id) || []).sort((a, b) => a.entree.localeCompare(b.entree));
+    const occupations = (parChambre.get(c.id) || []).sort((x, y) => x.entree.localeCompare(y.entree));
     liste.push({ id: c.id, ident, numero: lit(c, "N° CH.") || ident, maison: nomMaison.get(maisonId), maisonId, occupations, prospects: prospectsParChambre.get(c.id) || [], dispo: resumeDispo(occupations, aujourdhui()) });
   }
-  liste.sort((a, b) => a.maison.localeCompare(b.maison, "fr") || a.ident.localeCompare(b.ident, "fr", { numeric: true }));
-  cacheParc = { t: Date.now(), v: liste };
+  liste.sort((x, y) => x.maison.localeCompare(y.maison, "fr") || x.ident.localeCompare(y.ident, "fr", { numeric: true }));
   return liste;
 }
-export const viderCacheParc = () => { cacheParc = null; };
+
+/**
+ * Parc des chambres, deux niveaux de cache : mémoire de l'instance (60 s), puis copie partagée (Netlify Blobs).
+ * Copie de moins de 15 min : servie tout de suite et rafraîchie en arrière-plan. Le contrôle de disponibilité
+ * fait au moment d'enregistrer relit toujours Notion : un affichage en léger retard ne peut pas créer de doublon.
+ */
+export async function parc(ctx) {
+  if (cacheParc && Date.now() - cacheParc.t < FRAIS) return cacheParc.v;
+  const s = stock();
+  const rafraichit = async () => {
+    const v = await calculeParc();
+    cacheParc = { t: Date.now(), v };
+    if (s) await s.setJSON(cle(), cacheParc).catch(() => {});
+    return v;
+  };
+  if (s) {
+    const copie = await s.get(cle(), { type: "json" }).catch(() => null);
+    if (copie && copie.t && Date.now() - copie.t < PERIME) {
+      cacheParc = copie;
+      if (Date.now() - copie.t >= FRAIS) {
+        const p = rafraichit().catch(() => {});
+        if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+      }
+      return copie.v;
+    }
+  }
+  return rafraichit();
+}
+/** Après une saisie : le parc est recalculé à la prochaine lecture. */
+export async function viderCacheParc() {
+  cacheParc = null;
+  const s = stock();
+  if (s) await s.delete(cle()).catch(() => {});
+}
 
 const contient = (colonne, q) => ({ property: colonne, title: { contains: q } });
 
-export default async (req) => {
+export default async (req, ctx) => {
   const c = configAuth();
   const u = c.active ? await lisSession(req, c) : null;
   // Lecture ouverte à quiconque a au moins un module de saisie.
@@ -58,13 +98,13 @@ export default async (req) => {
   const type = url.searchParams.get("type");
   const q = (url.searchParams.get("q") || "").trim();
   try {
-    if (type === "chambres") return Response.json({ resultats: await parc(), aujourdhui: aujourdhui() });
+    if (type === "chambres") return Response.json({ resultats: await parc(ctx), aujourdhui: aujourdhui() });
     if (type === "occupations-senior") {
       // Séjours en cours ou à venir d'une personne (sert à retrouver celui du conjoint).
       const id = url.searchParams.get("id") || "";
       const auj = aujourdhui();
-      const chambres = new Map((await parc()).map((x) => [x.id, x]));
-      const occs = (await requete("OCCUPATIONS", { property: "SENIORS", relation: { contains: id } })).map(occupation)
+      const chambres = new Map((await parc(ctx)).map((x) => [x.id, x]));
+      const occs = (await requete("OCCUPATIONS", { property: "SENIORS", relation: { contains: id } }, undefined, 200, COLONNES_OCC)).map(occupation)
         .filter((o) => o.entree && !estAnnulee(o) && (!o.sortie || o.sortie > auj));
       return Response.json({ resultats: occs.map((o) => ({ ...o, chambre: chambres.get(o.chambres[0]) ? { id: o.chambres[0], ident: chambres.get(o.chambres[0]).ident, numero: chambres.get(o.chambres[0]).numero, maison: chambres.get(o.chambres[0]).maison } : null })) });
     }
@@ -77,11 +117,13 @@ export default async (req) => {
 
     if (type === "occupations") {
       const quand = url.searchParams.get("quand") || "en-cours";
-      const seniors = await requete("SENIORS", contient("NOM Prénom", q), undefined, 10);
-      const chambres = new Map((await parc()).map((x) => [x.id, x]));
+      const [seniors, leParc] = await Promise.all([requete("SENIORS", contient("NOM Prénom", q), undefined, 10, ["NOM Prénom", "Niveau AIDE", "Conjoint"]), parc(ctx)]);
+      const chambres = new Map(leParc.map((x) => [x.id, x]));
       const res = [];
-      for (const s of seniors) {
-        const occs = (await requete("OCCUPATIONS", { property: "SENIORS", relation: { contains: s.id } })).map(occupation).filter((o) => o.entree && !estAnnulee(o));
+      // Séjours de chaque personne trouvée, lus en parallèle et allégés.
+      const parSenior = await Promise.all(seniors.map((s) => requete("OCCUPATIONS", { property: "SENIORS", relation: { contains: s.id } }, undefined, 200, COLONNES_OCC)));
+      for (const [i, s] of seniors.entries()) {
+        const occs = parSenior[i].map(occupation).filter((o) => o.entree && !estAnnulee(o));
         const auj = aujourdhui();
         for (const o of occs) {
           const enCours = o.entree <= auj && (!o.sortie || o.sortie > auj);
@@ -114,7 +156,7 @@ export default async (req) => {
       const [pages, anciens, leParc] = await Promise.all([
         requete("DEVIS", { property: "Nom", title: { contains: q } }, tri, 15),
         DS.DEVIS_ANCIEN === "aucune" ? [] : requete("DEVIS_ANCIEN", { property: "title", title: { contains: q } }, tri, 10).catch(() => []),
-        parc(),
+        parc(ctx),
       ]);
       const chambres = new Map(leParc.map((x) => [x.id, x]));
       const resume = (ch) => (ch ? { id: ch.id, ident: ch.ident, numero: ch.numero, maison: ch.maison } : null);

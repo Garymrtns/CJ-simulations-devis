@@ -39,6 +39,14 @@ export async function garde(moduleId) {
   return moi;
 }
 
+/** Bouton « Menu » (téléphone) : ouvre et ferme le panneau de liens. */
+export function activeMenu(h) {
+  const b = h.querySelector(".menu-bouton");
+  if (!b) return;
+  b.addEventListener("click", () => { const o = h.classList.toggle("ouvert"); b.setAttribute("aria-expanded", String(o)); });
+  document.addEventListener("click", (e) => { if (!h.contains(e.target)) { h.classList.remove("ouvert"); b.setAttribute("aria-expanded", "false"); } });
+}
+
 export function barre(moi, moduleId) {
   const h = document.createElement("header");
   h.className = "barre";
@@ -46,9 +54,11 @@ export function barre(moi, moduleId) {
   const module = moi.modules.find((m) => m.id === moduleId);
   h.innerHTML = `<div class="barre-in">
     <a href="/" aria-label="Accueil"><img class="logo-cj" src="/logo-cj.png" alt="Chez Jeannette"></a>
-    <nav aria-label="Navigation">${moduleId || location.pathname !== "/" ? '<a href="/">Accueil</a>' : ""}${moi.admin && location.pathname !== "/admin.html" ? '<a href="/admin.html">Administration</a>' : ""}<a href="/api/auth/sortie">Se déconnecter</a></nav>
+    <button type="button" class="menu-bouton" aria-expanded="false" aria-controls="menu-principal"><span class="barres" aria-hidden="true"></span>Menu</button>
+    <nav id="menu-principal" aria-label="Navigation">${moduleId || location.pathname !== "/" ? '<a href="/">Accueil</a>' : ""}${moi.admin && location.pathname !== "/admin.html" ? '<a href="/admin.html">Administration</a>' : ""}<a href="/api/auth/sortie">Se déconnecter</a></nav>
     <p class="salut">Bonjour<b>${esc(prenom)} !</b></p></div>`;
   document.body.prepend(h);
+  activeMenu(h);
   if (module && module.enTest) {
     const t = document.querySelector("h1");
     if (t) t.insertAdjacentHTML("beforeend", ' <span class="pastille-test">EN TEST</span>');

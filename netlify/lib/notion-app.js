@@ -141,16 +141,28 @@ export async function relation(pageId, colonne, page) {
   return ids;
 }
 
-export async function requete(base, filtre, tri, max = 200) {
+/**
+ * Requête paginée. « colonnes » (facultatif) limite les propriétés renvoyées : Notion répond bien plus vite,
+ * surtout sur OCCUPATIONS (nombreuses formules et rollups). Les noms sont traduits en identifiants via le schéma.
+ */
+export async function requete(base, filtre, tri, max = 200, colonnes) {
+  let suffixe = "";
+  if (colonnes && colonnes.length) {
+    const s = await schema(base).catch(() => null);
+    const ids = s ? colonnes.map((c) => s[c] && s[c].id).filter(Boolean) : [];
+    if (ids.length === colonnes.length) suffixe = "?" + ids.map((id) => "filter_properties=" + encodeURIComponent(id)).join("&");
+  }
   const lignes = [];
   let curseur;
   do {
-    const r = await notion(`/data_sources/${DS[base]}/query`, { filter: filtre, sorts: tri, page_size: 100, start_cursor: curseur });
+    const r = await notion(`/data_sources/${DS[base]}/query${suffixe}`, { filter: filtre, sorts: tri, page_size: 100, start_cursor: curseur });
     lignes.push(...r.results);
     curseur = r.has_more && lignes.length < max ? r.next_cursor : null;
   } while (curseur);
   return lignes;
 }
+/** Colonnes lues par occupation(), pour les requêtes allégées. */
+export const COLONNES_OCC = ["N° OCC", "Date Entrée", "Date Sortie", "Fin immersion / Temp.", "Type Séjour", "Couple", "Raisons de sortie", "CHAMBRES", "SENIORS", "Devis (application)"];
 
 /** Occupation au format des règles (app/regles.js). */
 export function occupation(page) {

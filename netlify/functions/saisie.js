@@ -366,7 +366,7 @@ export default async (req) => {
     return Response.json({ erreur: deja.length ? "Enregistrement interrompu. Déjà créé : " + deja.join(", ") + ". Le CODIR est prévenu ; vérifiez dans Notion avant de recommencer." : "Notion indisponible, rien n'a été enregistré : " + e.message, partiel: deja }, { status: 502 });
   }
 
-  viderCacheParc();
+  await viderCacheParc().catch(() => {});
   // Journal, puis e-mail CODIR, puis résultat de l'envoi sur la ligne du journal.
   let journal = null;
   try {

@@ -21,14 +21,7 @@
   --corail:#FF8859;--texte2:#46437F;
   --ombre:0 1px 2px rgba(21,21,26,.06),0 8px 28px rgba(21,21,26,.09);
 }
-:root:not([data-theme="light"]){@media (prefers-color-scheme:dark){
-  --plan:#1a1a20;--encre:#ececf1;--sourdine:#9a9aa6;--trait:#33333d;--champ:#26262f;
-  --champ-trait:#43434f;--alerte:#e0876f;
-}}
-:root[data-theme="dark"]{
-  --plan:#1a1a20;--encre:#ececf1;--sourdine:#9a9aa6;--trait:#33333d;--champ:#26262f;
-  --champ-trait:#43434f;--alerte:#e0876f;
-}
+:root{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--plan);color:var(--encre);font-family:Poppins,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -147,7 +140,19 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 .barre nav a[aria-current="page"]{background:var(--plan);color:var(--indigo);font-weight:600}
 .barre .salut{margin-left:auto;font-size:15px;color:var(--texte2);white-space:nowrap}
 .barre .salut b{font-family:"Dancing Script",cursive;font-weight:600;font-size:22px;color:var(--indigo);margin-left:4px}
-@media (max-width:560px){.barre-in{padding:10px 14px}.barre .salut{font-size:13px}.barre .salut b{font-size:19px}}
+/* Barre du haut sur téléphone : logo + bouton « Menu », liens dans un panneau déroulant */
+.menu-bouton{display:none;margin-left:auto;align-items:center;gap:8px;font:600 14px/1 Poppins,"Helvetica Neue",Arial,sans-serif;color:var(--indigo);background:var(--plan);border:0;border-radius:999px;padding:10px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.menu-bouton[hidden]{display:none!important}
+.menu-bouton .barres{display:inline-block;width:16px;height:2px;background:currentColor;border-radius:2px;box-shadow:0 -5px 0 currentColor,0 5px 0 currentColor}
+@media (max-width:720px){
+  .barre-in{flex-wrap:wrap;gap:10px;padding:10px 14px}
+  .barre .logo-cj{width:96px}
+  .barre .salut{display:none!important}
+  .menu-bouton{display:inline-flex}
+  .barre nav{display:none!important;flex-basis:100%;flex-direction:column;gap:2px;margin:2px 0 0;padding-top:8px;border-top:1px solid var(--trait)}
+  .barre.ouvert nav{display:flex!important}
+  .barre nav a{padding:12px 10px;font-size:15px;border-radius:10px}
+}
 .portail .logo-portail{width:180px;height:auto;display:block;margin:0 auto 18px}
 .portail{position:fixed;inset:0;background:var(--plan);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
 .portail.cache{display:none}
@@ -215,6 +220,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 <header class="barre">
   <div class="barre-in">
     <img class="logo-cj" src="logo-cj.png" alt="Chez Jeannette">
+    <button type="button" class="menu-bouton" id="menu-bouton" aria-expanded="false" aria-controls="modules" hidden><span class="barres" aria-hidden="true"></span>Menu</button>
     <nav id="modules" aria-label="Navigation" hidden></nav>
     <p class="salut" id="salut" hidden>Bonjour<b id="salut-nom"></b></p>
   </div>
@@ -1152,6 +1158,10 @@ async function session(){
       + '<a href="https://www.notion.so/44570343bf38819a897adac1ac1d6507" target="_blank" rel="noopener">Aide</a>'
       + '<a href="/api/auth/sortie">Se déconnecter</a>';
     nav.hidden = false;
+    const mb = $("menu-bouton"), barreEl = document.querySelector(".barre");
+    mb.hidden = false;
+    mb.addEventListener("click", () => { const o = barreEl.classList.toggle("ouvert"); mb.setAttribute("aria-expanded", String(o)); });
+    document.addEventListener("click", (e) => { if (!barreEl.contains(e.target)) { barreEl.classList.remove("ouvert"); mb.setAttribute("aria-expanded", "false"); } });
   }
   return true;
 }
