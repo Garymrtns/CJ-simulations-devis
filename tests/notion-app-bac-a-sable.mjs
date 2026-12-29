@@ -24,6 +24,8 @@ const { cookieSession, configAuth } = await import("../netlify/lib/session.js");
 const { notion, lit, DS } = await import("../netlify/lib/notion-app.js");
 const { default: saisie } = await import("../netlify/functions/saisie.js");
 const { default: recherche, viderCacheParc } = await import("../netlify/functions/recherche.js");
+const { default: devisFn } = await import("../netlify/functions/devis.js");
+const { DEVIS: DEVIS_EXEMPLE } = await import("./fixtures/devis-rueil-ch2.mjs");
 
 const cree = [];
 const resultats = [];
@@ -53,7 +55,7 @@ try {
   // 0. Données fictives : une maison ouverte, trois chambres.
   const maison = await creePage("MAISONS", { Nom: titre("TEST Rueil-Malmaison"), Statut: { select: { name: "1. RUN" } } });
   const ch = {};
-  for (const n of ["02", "05", "07"]) ch[n] = await creePage("CHAMBRES", { "N° Ident.": titre("TEST-RUEIL-" + n), "N° CH.": { rich_text: [{ text: { content: "Chambre " + Number(n) } }] }, "🏠 Maisons Partagées": { relation: [{ id: maison.id }] } });
+  for (const n of ["02", "05", "07", "09", "11", "12"]) ch[n] = await creePage("CHAMBRES", { "N° Ident.": titre("TEST-RUEIL-" + n), "N° CH.": { rich_text: [{ text: { content: "Chambre " + Number(n) } }] }, "🏠 Maisons Partagées": { relation: [{ id: maison.id }] } });
   viderCacheParc();
 
   await verifie("Recherche : chambres et disponibilités lues dans Notion", async () => {
@@ -62,6 +64,57 @@ try {
     if (!c) throw new Error("chambre TEST-RUEIL-02 absente du parc");
     egal(c.maison, "TEST Rueil-Malmaison", "maison (formule)");
     egal(c.dispo, "libre", "disponibilité");
+  });
+
+  // Module Devis : ligne dans la base DEVIS (colonnes, PDF joint)
+  await verifie("Devis : ligne créée dans la base DEVIS, colonnes remplies, PDF joint", async () => {
+    const d = { ...DEVIS_EXEMPLE, titre: "TEST BASILE Jeanne", commercialId: null,
+      chambre: { ...DEVIS_EXEMPLE.chambre, maisonPage: maison.id }, colonnes: { ...DEVIS_EXEMPLE.colonnes, chambreId: ch["02"].id } };
+    const r = await devisFn(new Request("https://bac-a-sable.test/api/devis", { method: "POST", headers: { cookie: ck, "content-type": "application/json" }, body: JSON.stringify(d) }));
+    const j = await r.json();
+    egal(r.status, 200, "réponse (" + (j.erreur || "") + ")");
+    cree.push(j.id);
+    const p = await page(j.id);
+    egal(lit(p, "Nom"), "TEST BASILE Jeanne", "nom");
+    egal(lit(p, "Statut"), "Créé", "statut");
+    egal(lit(p, "Reste à charge"), 3617.5, "reste à charge exact");
+    egal(lit(p, "Total brut"), 4180, "total brut");
+    egal(lit(p, "Configuration"), "Une personne", "configuration");
+    egal(lit(p, "Chambre")[0], ch["02"].id, "chambre");
+    egal(lit(p, "Maison")[0], maison.id, "maison");
+    const pdf = p.properties["PDF"].files || [];
+    egal(pdf.length, 1, "PDF joint");
+    if (!/\.pdf$/i.test(pdf[0].name || "")) throw new Error("nom du PDF : " + pdf[0].name);
+  });
+
+  // Couples
+  await verifie("Couple dans une même chambre : deux fiches reliées (Conjoint), deux occupations « Couple »", async () => {
+    const sej = { type: "PERMANENT", entree: jour(15) };
+    const r = await appel("arrivee", { personnes: [
+      { nom: "test roux", prenom: "paul", genre: "Masculin", niveau: "AIDE 1", chambreId: ch["09"].id, sejour: sej },
+      { nom: "test roux", prenom: "lucienne", genre: "Féminin", niveau: "AIDE 2", chambreId: ch["09"].id, sejour: sej }] });
+    egal(r.statut, 200, "réponse (" + (r.erreur || "") + ")");
+    const occs = await suit("OCCUPATIONS", { property: "CHAMBRES", relation: { contains: ch["09"].id } });
+    egal(occs.length, 2, "deux occupations");
+    if (!occs.every((o) => lit(o, "Couple") === true)) throw new Error("case Couple non cochée");
+    const [paul] = await suit("SENIORS", { property: "NOM Prénom", title: { equals: "TEST ROUX Paul" } });
+    const [lucienne] = await suit("SENIORS", { property: "NOM Prénom", title: { equals: "TEST ROUX Lucienne" } });
+    egal(lit(paul, "Conjoint")[0], lucienne.id, "conjoint de Paul");
+    egal(lit(lucienne, "Conjoint")[0], paul.id, "conjointe de Lucienne");
+  });
+
+  await verifie("Couple dans deux chambres : deux occupations distinctes, sans « Couple »", async () => {
+    const sej = { type: "PERMANENT", entree: jour(15) };
+    const r = await appel("arrivee", { personnes: [
+      { nom: "test blanc", prenom: "henri", genre: "Masculin", niveau: "AIDE 1", chambreId: ch["11"].id, sejour: sej },
+      { nom: "test blanc", prenom: "suzanne", genre: "Féminin", niveau: "AIDE 1", chambreId: ch["12"].id, sejour: sej }] });
+    egal(r.statut, 200, "réponse (" + (r.erreur || "") + ")");
+    const [o1] = await suit("OCCUPATIONS", { property: "CHAMBRES", relation: { contains: ch["11"].id } });
+    const [o2] = await suit("OCCUPATIONS", { property: "CHAMBRES", relation: { contains: ch["12"].id } });
+    if (!o1 || !o2) throw new Error("occupation manquante");
+    egal(lit(o1, "Couple"), false, "Couple chambre 11");
+    egal(lit(o2, "Couple"), false, "Couple chambre 12");
+    await suit("SENIORS", { property: "NOM Prénom", title: { contains: "TEST BLANC" } });
   });
 
   // 1. Prospect chaud

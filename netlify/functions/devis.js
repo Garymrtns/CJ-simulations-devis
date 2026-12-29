@@ -13,7 +13,7 @@ const NOTION = "https://api.notion.com/v1";
 const VERSION = "2025-09-03";
 // Base DEVIS de L'Application (créée le 29/12/2026). L'ancienne base DEVIS / SIMULATIONS
 // (2ae70343-bf38-802d-9627-000b5df4e3eb) reste celle du simulateur en production jusqu'à la bascule.
-const DS_DEVIS = "44570343-bf38-81ee-89ad-000bc4dce927";
+const DS_DEVIS = process.env.NOTION_DS_DEVIS || "44570343-bf38-81ee-89ad-000bc4dce927";
 const COLONNE_FICHIER = "PDF";
 
 const RENVOI_APA = "(**) En cas d'\u00e9ligibilit\u00e9 \u00e0 l'Allocation personnalis\u00e9e d'autonomie (APA), le montant du plan d'aide attribu\u00e9 pourra, sous conditions, \u00eatre d\u00e9duit du forfait d'aide et d'accompagnement. Certaines aides individuelles compl\u00e9mentaires, accessibles dans le cadre du domicile et sous r\u00e9serve d'\u00e9ligibilit\u00e9 (ALS, mutuelles, etc.), peuvent \u00e9galement venir diminuer le reste \u00e0 charge pr\u00e9sent\u00e9 ci-dessus.";
