@@ -47,13 +47,29 @@ async function lance(chemin, { panneCodir = false } = {}) {
   } finally { globalThis.fetch = avant; }
 }
 
-test("la ligne Notion, le PDF et l'e-mail à l'émettrice sont identiques à la production", async () => {
+test("le PDF, le contenu de la page et l'e-mail à l'émettrice sont identiques à la production ; la ligne va dans la nouvelle base DEVIS", async () => {
   const prod = await lance(versionProduction());
   const app = await lance(join(RACINE, "netlify/functions/devis.js"));
   assert.equal(prod.statut, 200); assert.equal(app.statut, 200);
 
   const page = (r) => r.appels.find((a) => a.url.endsWith("/pages"));
-  assert.deepEqual(JSON.parse(page(app).corps), JSON.parse(page(prod).corps), "propriétés et contenu de la ligne DEVIS");
+  // Contenu de la page (récapitulatif) identique ; la ligne va dans la nouvelle base DEVIS, avec les données en colonnes.
+  const ligneApp = JSON.parse(page(app).corps), ligneProd = JSON.parse(page(prod).corps);
+  assert.deepEqual(ligneApp.children, ligneProd.children, "contenu de la page du devis");
+  assert.equal(ligneApp.parent.data_source_id, "44570343-bf38-81ee-89ad-000bc4dce927", "nouvelle base DEVIS");
+  const pr = ligneApp.properties;
+  assert.equal(pr["Nom"].title[0].text.content, "BASILE Jeanne");
+  assert.equal(pr["N° devis"].rich_text[0].text.content, "DEV-20270104-45EF");
+  assert.equal(pr["Statut"].select.name, "Créé");
+  assert.deepEqual(pr["Chambre"].relation, [{ id: "page-chambre-rueil-02" }]);
+  assert.equal(pr["Configuration"].select.name, "Une personne");
+  assert.equal(pr["Type de séjour"].select.name, "Permanent");
+  assert.equal(pr["Niveau d'aide"].select.name, "AIDE 1");
+  assert.equal(pr["Total brut"].number, 4180);
+  assert.equal(pr["Crédit d'impôt"].number, -562.5);
+  assert.equal(pr["Reste à charge"].number, 3617.5);
+  assert.equal(pr["Frais de coordination"].number, 890);
+  assert.ok(pr["PDF"].files.length === 1, "PDF joint dans la colonne PDF");
 
   const mailEmettrice = (r) => r.appels.filter((a) => a.url.includes("sendMail") && a.url.includes(encodeURIComponent("devis@chezjeannette.fr")));
   assert.equal(mailEmettrice(app).length, 1);

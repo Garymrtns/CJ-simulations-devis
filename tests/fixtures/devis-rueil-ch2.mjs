@@ -25,4 +25,6 @@ export const DEVIS = {
     ["Niveau d'aide", "AIDE 1"], ["Numéro", "DEV-20270104-45EF"], ["Total brut", "4 180 € /mois"], ["Reste à charge", "3 618 € /mois (exact 3 617,50 €)"],
     ["Frais de coordination", "890,00 €"], ["Dépôt de garantie", "1 290,00 €"], ["Émis par", "Joséphine Cordellier"]],
   forces: false, resume: "",
+  colonnes: { chambreId: "page-chambre-rueil-02", chambre2Id: null, configuration: "Une personne", typeSejour: "Permanent", entree: null, sortie: null,
+    niveau1: 1, niveau2: null, loyer: 1290, para: 580, charges: 420, forfait: 1890, courses: 0, brut: 4180, credit: -562.5, rac: 3617.5, frais: 890, dg: 2580, offre: null },
 };

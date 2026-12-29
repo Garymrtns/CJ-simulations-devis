@@ -157,6 +157,7 @@ async function construis(){
       brutLabel += " - " + maison.batiment;
     }
     site.chambres.push({
+      id: c.id,
       ident,
       label: libelle(brutLabel),
       selectNotion: optionNotion(brutLabel),

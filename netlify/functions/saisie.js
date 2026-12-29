@@ -63,7 +63,7 @@ async function creeOccupation({ seniorId, chambreId, type, entree, fin, couple, 
     Couple: P.case(couple),
   };
   if (R.estCourt(type) && fin) { props["Date Sortie"] = P.date(fin); props["Fin immersion / Temp."] = P.date(fin); }
-  if (devisId) props["Simulation (devis)"] = P.liens([devisId]);
+  if (devisId) props["Devis (application)"] = P.liens([devisId]);
   const page = await creePage("OCCUPATIONS", props);
   suivi.cree.push(`occupation ${numero}`);
   suivi.occCreees.push(page.id);
@@ -154,7 +154,7 @@ const PARCOURS = {
       occs.push(await creeOccupation({ seniorId: seniors[i].id, chambreId: p.chambreId, type: p.sejour.type, entree: p.sejour.entree, fin: p.sejour.fin, couple: memeChambre, devisId: d.devisId }, suivi));
     }
     for (const pid of d.prospectIds || []) await majPage(pid, { Statut: P.choix(await option("PROSPECTS", "Statut", "Converti")) });
-    if (d.devisId) await majPage(d.devisId, { "Statut du devis": P.choix(await option("DEVIS", "Statut du devis", "Accepté")) });
+    if (d.devisId) await majPage(d.devisId, { Statut: P.choix(await option("DEVIS", "Statut", "Accepté")) });
     const ch = await chambre(personnes[0].chambreId);
     const p0 = personnes[0];
     const aSavoir = [];
@@ -317,7 +317,7 @@ const PARCOURS = {
       : (await requete("PROSPECTS", { and: [{ property: "Prospect", title: { equals: nomP } }, { property: "Statut", select: { equals: "Converti" } }] }, undefined, 5)).map((p) => p.id);
     d.prospectIds = prospects;
     for (const pid of prospects) if (d.devenirProspect) await majPage(pid, { Statut: P.choix(await option("PROSPECTS", "Statut", d.devenirProspect)) });
-    for (const did of d.devisIds || o.devis || []) await majPage(did, { "Statut du devis": P.choix(await option("DEVIS", "Statut du devis", "Refusé")) });
+    for (const did of d.devisIds || o.devis || []) await majPage(did, { Statut: P.choix(await option("DEVIS", "Statut", "Refusé")) });
     const ch = await chambre(o.chambres[0]);
     const nom = await nomSenior(o.seniors[0]);
     return {

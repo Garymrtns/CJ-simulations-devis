@@ -79,7 +79,7 @@ function repriseDevis(dv) {
   P1.remplit({ nom, prenom: prenom.join(" ") });
   if (dv.chambre) ch1.fixe(dv.chambre.id);
   const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
-  $("repris").innerHTML = `Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}).` + (vieux ? "<br>⚠ Devis de plus de 30 jours : vérifiez qu'il est toujours d'actualité." : "") + (dv.statut === "Brouillon" ? "<br>⚠ Devis au statut Brouillon." : "");
+  $("repris").innerHTML = `Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}).` + (vieux ? "<br>⚠ Devis de plus de 30 jours : vérifiez qu'il est toujours d'actualité." : "") + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? "<br>⚠ Devis au statut « " + esc(dv.statut) + " »." : "");
   $("repris").hidden = false;
 }
 async function autresProspects() {

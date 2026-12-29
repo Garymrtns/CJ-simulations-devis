@@ -18,16 +18,16 @@ export const DS = {
   CHAMBRES: "31a70343-bf38-80a4-b544-000b590d9dab",
   PROSPECTS: "42b70343-bf38-8193-855f-000b4b84314d",
   SAISIES: "42b70343-bf38-815e-9ff1-000be4855ddb",
-  DEVIS: "2ae70343-bf38-802d-9627-000b5df4e3eb",
+  DEVIS: "44570343-bf38-81ee-89ad-000bc4dce927", // base DEVIS de L'Application (29/12/2026)
 };
 
 /** Colonnes écrites par l'application, contrôlées au démarrage de chaque saisie. */
 export const COLONNES = {
   SENIORS: ["NOM Prénom", "Genre", "Date Naiss.", "Niveau AIDE", "Conjoint"],
-  OCCUPATIONS: ["N° OCC", "SENIORS", "CHAMBRES", "Couple", "Type Séjour", "Date Entrée", "Date Sortie", "Fin immersion / Temp.", "Motif de sortie", "Raisons de sortie", "Simulation (devis)"],
+  OCCUPATIONS: ["N° OCC", "SENIORS", "CHAMBRES", "Couple", "Type Séjour", "Date Entrée", "Date Sortie", "Fin immersion / Temp.", "Motif de sortie", "Raisons de sortie", "Devis (application)"],
   PROSPECTS: ["Prospect", "NOM", "Prénom(s)", "Type", "Chambres visées", "Confiance", "Statut", "Déjà suivi", "Commentaire", "Conjoint", "Type de séjour envisagé", "Durée", "Délai annoncé", "Arrivée au plus tard", "Sortie estimée", "Devis", "Prospect existant"],
   SAISIES: ["Saisie", "Statut saisie", "Message contrôle", "Notification CODIR envoyée", "Motif notification", "Seniors créés ou reliés", "Occupations créées", "Occupations modifiées", "Fiches prospect", "Date d'effet", "Raisons"],
-  DEVIS: ["Statut du devis", "Occupation"],
+  DEVIS: ["Nom", "Statut", "Occupation", "Chambre", "Niveau d'aide", "Prospect"],
 };
 
 let jeton = () => process.env.NOTION_APP_TOKEN || process.env.NOTION_TOKEN || "";
@@ -141,7 +141,7 @@ export function occupation(page) {
     id: page.id, url: page.url, numero: lit(page, "N° OCC"),
     entree: lit(page, "Date Entrée"), sortie: lit(page, "Date Sortie"), fin: lit(page, "Fin immersion / Temp."),
     type: lit(page, "Type Séjour"), couple: lit(page, "Couple"), raisons: lit(page, "Raisons de sortie"),
-    chambres: lit(page, "CHAMBRES") || [], seniors: lit(page, "SENIORS") || [], devis: lit(page, "Simulation (devis)") || [],
+    chambres: lit(page, "CHAMBRES") || [], seniors: lit(page, "SENIORS") || [], devis: lit(page, "Devis (application)") || [],
   };
 }
 /** Toutes les occupations d'une chambre (relation CHAMBRES limitée à une chambre par occupation). */

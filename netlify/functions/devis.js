@@ -11,8 +11,10 @@ import { LOGO_PNG_BASE64 } from "../lib/logo.js";
 
 const NOTION = "https://api.notion.com/v1";
 const VERSION = "2025-09-03";
-const DS_DEVIS = "2ae70343-bf38-802d-9627-000b5df4e3eb";
-const COLONNE_FICHIER = "DEVIS PDF";
+// Base DEVIS de L'Application (créée le 29/12/2026). L'ancienne base DEVIS / SIMULATIONS
+// (2ae70343-bf38-802d-9627-000b5df4e3eb) reste celle du simulateur en production jusqu'à la bascule.
+const DS_DEVIS = "44570343-bf38-81ee-89ad-000bc4dce927";
+const COLONNE_FICHIER = "PDF";
 
 const RENVOI_APA = "(**) En cas d'\u00e9ligibilit\u00e9 \u00e0 l'Allocation personnalis\u00e9e d'autonomie (APA), le montant du plan d'aide attribu\u00e9 pourra, sous conditions, \u00eatre d\u00e9duit du forfait d'aide et d'accompagnement. Certaines aides individuelles compl\u00e9mentaires, accessibles dans le cadre du domicile et sous r\u00e9serve d'\u00e9ligibilit\u00e9 (ALS, mutuelles, etc.), peuvent \u00e9galement venir diminuer le reste \u00e0 charge pr\u00e9sent\u00e9 ci-dessus.";
 
@@ -431,6 +433,37 @@ async function envoieParEmail(d, destinataire, octets, nomFichier, urlNotion) {
   }
 }
 
+/* ------------------------------------------------- colonnes de la base DEVIS */
+const euros = (n) => ({ number: Number.isFinite(Number(n)) && n !== null && n !== "" ? Math.round(Number(n) * 100) / 100 : null });
+const jour = (iso) => ({ date: iso ? { start: String(iso).slice(0, 10) } : null });
+const niveauNotion = (n) => (n ? { select: { name: "AIDE " + n } } : { select: null });
+/** Propriétés de la ligne DEVIS : toutes les données du devis en colonnes. */
+export function proprietesDevis(d) {
+  const c = d.colonnes || {};
+  const p = {
+    "Nom": { title: [{ text: { content: d.titre } }] },
+    "N° devis": { rich_text: [{ text: { content: String(d.numero || "") } }] },
+    "Statut": { select: { name: "Créé" } },
+    "Date d'émission": jour(d.emission), "Valable jusqu'au": jour(d.validite),
+    "Maison": { relation: d.chambre && d.chambre.maisonPage ? [{ id: d.chambre.maisonPage }] : [] },
+    "Niveau d'aide": niveauNotion(c.niveau1 || d.niveau),
+    "Montant saisi à la main": { checkbox: Boolean(d.forces) },
+  };
+  if (c.chambreId) p["Chambre"] = { relation: [{ id: c.chambreId }] };
+  if (c.chambre2Id) p["Chambre 2"] = { relation: [{ id: c.chambre2Id }] };
+  if (c.configuration) p["Configuration"] = { select: { name: c.configuration } };
+  if (c.typeSejour) p["Type de séjour"] = { select: { name: c.typeSejour } };
+  if (c.entree) p["Entrée"] = jour(c.entree);
+  if (c.sortie) p["Sortie"] = jour(c.sortie);
+  if (c.niveau2) p["Niveau d'aide personne 2"] = niveauNotion(c.niveau2);
+  for (const [col, cle] of [["Loyer", "loyer"], ["Parahôtelier", "para"], ["Charges", "charges"], ["Forfait services", "forfait"], ["Courses", "courses"],
+    ["Total brut", "brut"], ["Crédit d'impôt", "credit"], ["Reste à charge", "rac"], ["Frais de coordination", "frais"], ["Dépôt de garantie", "dg"]]) {
+    if (c[cle] !== undefined) p[col] = euros(c[cle]);
+  }
+  if (c.offre) p["Offre d'ouverture"] = { rich_text: [{ text: { content: String(c.offre).slice(0, 1900) } }] };
+  return p;
+}
+
 /* -------------------------------------------------------------- la route */
 
 export default async (req) => {
@@ -456,14 +489,8 @@ export default async (req) => {
   } catch (e) { soucisPdf = e.message; }
 
   // 2. La ligne.
-  const proprietes = {
-    "": { title: [{ text: { content: d.titre } }] },
-    "AIDE": { select: { name: "AIDE " + (d.niveau || 1) } },
-    "Statut du devis": { select: { name: "Brouillon" } },
-    "\u{1F3E0} Projets immobiliers - HP": { relation: [{ id: d.chambre.maisonPage }] }
-  };
-  if (d.chambre.selectNotion) proprietes["Chambre"] = { select: { name: d.chambre.selectNotion } };
-  if (d.commercialId) proprietes["Emis par"] = { people: [{ id: d.commercialId }] };
+  const proprietes = proprietesDevis(d);
+  if (d.commercialId) proprietes["Émis par"] = { people: [{ id: d.commercialId }] };
   if (idFichier) {
     proprietes[COLONNE_FICHIER] = {
       files: [{ type: "file_upload", file_upload: { id: idFichier }, name: nomFichier }]

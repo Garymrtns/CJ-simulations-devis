@@ -529,7 +529,7 @@ function chambre(ident){
   const m = maison(); if(!m) return null;
   const x = m.chambres.find(c => c.ident === ident); if(!x) return null;
   return {
-    ident: x.ident, label: x.label, loyer: x.loyer,
+    id: x.id || null, ident: x.ident, label: x.label, loyer: x.loyer,
     selectNotion: x.selectNotion || null,
     charges: x.charges || 0, para: x.para || 0,
     aides: x.aides, courses: x.courses || 0,
@@ -871,7 +871,19 @@ function rendu(){
     chambre: { ident: r.c1.ident, label: r.c1.label, selectNotion: r.c1.selectNotion,
                maison: r.c1.maison, maisonPage: r.c1.maisonPage },
     recap, forces,
-    resume: $("resume").value
+    resume: $("resume").value,
+    // Données en colonnes pour la base DEVIS de L'Application (montants exacts, non arrondis).
+    colonnes: {
+      chambreId: r.c1.id || null, chambre2Id: r.deuxChambres && r.c2 ? r.c2.id || null : null,
+      configuration: !r.couple ? "Une personne" : (r.deuxChambres ? "Un couple dans deux chambres" : "Un couple dans une même chambre"),
+      typeSejour: r.permanent ? "Permanent" : "Court séjour",
+      entree: !r.permanent && r.duree && r.duree.entree ? r.duree.entree : null,
+      sortie: !r.permanent && r.duree && r.duree.sortie ? r.duree.sortie : null,
+      niveau1: r.niv1, niveau2: r.couple ? r.niv2 : null,
+      loyer: r.loyer, para: r.para, charges: r.charges, forfait: (r.forfait1 || 0) + (r.forfait2 || 0), courses: r.courses,
+      brut: r.brut, credit: (r.credits || []).reduce((t, c) => t + (Number(c.montant) || 0), 0), rac: r.rac,
+      frais: r.frais, dg: r.dg, offre: texteOffre || null
+    }
   };
 }
 

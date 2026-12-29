@@ -110,16 +110,16 @@ export default async (req) => {
     }
 
     if (type === "devis") {
-      const pages = await requete("DEVIS", contient("", q), [{ timestamp: "created_time", direction: "descending" }], 15);
-      const chambres = await parc();
+      // Base DEVIS de L'Application : toutes les données sont en colonnes.
+      const pages = await requete("DEVIS", { property: "Nom", title: { contains: q } }, [{ timestamp: "created_time", direction: "descending" }], 15);
+      const chambres = new Map((await parc()).map((x) => [x.id, x]));
       return Response.json({ resultats: pages.map((p) => {
-        const maisonId = (lit(p, "🏠 Projets immobiliers - HP") || [])[0];
-        const libelle = (lit(p, "Chambre") || "").toUpperCase();
-        const ch = chambres.find((x) => x.maisonId === maisonId && (x.numero || "").toUpperCase().replace(/^CHAMBRE\s*/, "CHAMBRE ") === libelle) || null;
+        const ch = chambres.get((lit(p, "Chambre") || [])[0]) || null;
         const cree = (p.created_time || "").slice(0, 10);
-        return { id: p.id, url: p.url, titre: lit(p, ""), cree, statut: lit(p, "Statut du devis"), niveau: lit(p, "AIDE"), chambreSelect: lit(p, "Chambre"),
+        return { id: p.id, url: p.url, titre: lit(p, "Nom"), numero: lit(p, "N° devis"), cree, statut: lit(p, "Statut"), niveau: lit(p, "Niveau d'aide"),
+          typeSejour: lit(p, "Type de séjour"), configuration: lit(p, "Configuration"), entree: lit(p, "Entrée"), sortie: lit(p, "Sortie"),
           chambre: ch ? { id: ch.id, ident: ch.ident, numero: ch.numero, maison: ch.maison } : null,
-          detail: [cree.split("-").reverse().join("/"), lit(p, "Statut du devis"), ch ? ch.maison + ", " + ch.numero : lit(p, "Chambre"), lit(p, "AIDE")].filter(Boolean).join(" · ") };
+          detail: [cree.split("-").reverse().join("/"), lit(p, "Statut"), ch ? ch.maison + ", " + ch.numero : "", lit(p, "Niveau d'aide")].filter(Boolean).join(" · ") };
       }) });
     }
     return Response.json({ erreur: "Type de recherche inconnu" }, { status: 400 });

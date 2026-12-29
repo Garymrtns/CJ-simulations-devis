@@ -67,7 +67,7 @@ function depuisDevis(dv) {
   const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
   $("repris").innerHTML = `<p class="encadre info">Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}). Il sera relié à l'occupation et passera en « Accepté ».</p>`
     + (vieux ? '<p class="encadre attention">Devis de plus de 30 jours : vérifiez qu\'il est toujours valable.</p>' : "")
-    + (dv.statut === "Brouillon" ? '<p class="encadre attention">Devis au statut Brouillon.</p>' : "");
+    + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? `<p class="encadre attention">Devis au statut « ${esc(dv.statut)} ».</p>` : "");
 }
 function controle() {
   const s = S.lit(), el = $("dispo");
