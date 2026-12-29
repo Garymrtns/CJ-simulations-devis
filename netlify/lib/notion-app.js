@@ -141,7 +141,7 @@ export function occupation(page) {
     id: page.id, url: page.url, numero: lit(page, "N° OCC"),
     entree: lit(page, "Date Entrée"), sortie: lit(page, "Date Sortie"), fin: lit(page, "Fin immersion / Temp."),
     type: lit(page, "Type Séjour"), couple: lit(page, "Couple"), raisons: lit(page, "Raisons de sortie"),
-    chambres: lit(page, "CHAMBRES") || [], seniors: lit(page, "SENIORS") || [],
+    chambres: lit(page, "CHAMBRES") || [], seniors: lit(page, "SENIORS") || [], devis: lit(page, "Simulation (devis)") || [],
   };
 }
 /** Toutes les occupations d'une chambre (relation CHAMBRES limitée à une chambre par occupation). */

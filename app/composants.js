@@ -1,0 +1,152 @@
+// Composants partagés des modules de saisie : chambres, personnes, séjour, vérification.
+import { $, esc, api, choix, aujourdhui, dateFr, recap, message } from "/app/commun.js";
+import * as R from "/app/regles.js";
+
+export const LIBELLE_TYPE = { PERMANENT: "Permanent", "TEST CJ": "Immersion (TEST CJ)", "TEMPO. CONVERTIBLE": "Temporaire convertible (TEMPO. CONVERTIBLE)", "TEMPO. FERME": "Temporaire ferme (TEMPO. FERME)" };
+export const optionsTypes = () => R.TYPES_SEJOUR.map((t) => [t, LIBELLE_TYPE[t]]);
+const opt = (liste, v, vide = "Choisir") => `<option value="">${vide}</option>` + liste.map(([val, lib]) => `<option value="${esc(val)}"${val === v ? " selected" : ""}>${esc(lib)}</option>`).join("");
+
+/* ------------------------------------------------------------- chambres */
+let PARC = null, AUJ = aujourdhui();
+export async function parc() {
+  if (!PARC) { const r = await api("/api/recherche?type=chambres"); PARC = r.resultats; AUJ = r.aujourdhui || AUJ; }
+  return PARC;
+}
+export const chambreParId = (id) => (PARC || []).find((c) => c.id === id);
+export const libelleChambre = (c) => (c ? `${c.maison}, ${c.numero} (${c.ident})` : "—");
+
+/** Choix maison puis chambre, avec la disponibilité affichée. Renvoie { valeur(), fixe(id) }. */
+export async function selecteurChambre(el, { onChange = () => {}, exclure = null, etiquette = "Chambre" } = {}) {
+  const liste = await parc();
+  const maisons = [...new Set(liste.map((c) => c.maison))];
+  el.innerHTML = `<div class="grille-2"><div class="champ"><label>Maison</label><select data-r="maison">${opt(maisons.map((m) => [m, m]), "")}</select></div>
+    <div class="champ"><label>${esc(etiquette)}</label><select data-r="chambre" disabled><option value="">Choisir d'abord la maison</option></select></div></div>
+    <p class="encadre info" data-r="dispo" hidden></p>`;
+  const sm = el.querySelector('[data-r="maison"]'), sc = el.querySelector('[data-r="chambre"]'), info = el.querySelector('[data-r="dispo"]');
+  const remplit = () => {
+    const ch = liste.filter((c) => c.maison === sm.value && c.id !== exclure);
+    sc.innerHTML = opt(ch.map((c) => [c.id, `${c.numero} — ${c.dispo}`]), "", "Choisir la chambre");
+    sc.disabled = !sm.value;
+  };
+  const montre = () => {
+    const c = chambreParId(sc.value);
+    info.hidden = !c;
+    if (c) info.innerHTML = `<b>Disponibilité de ${esc(c.numero)}</b> : ${esc(c.dispo)}.` + (c.occupations.length ? "<br>" + c.occupations.map((o) => `Séjour ${esc(o.numero || "")} du ${dateFr(o.entree)}${o.sortie ? " au " + dateFr(o.sortie) : ", sans date de fin"}`).join("<br>") : "");
+    onChange(c || null);
+  };
+  sm.onchange = () => { remplit(); montre(); };
+  sc.onchange = montre;
+  return {
+    valeur: () => sc.value || null,
+    fixe(id) { const c = chambreParId(id); if (!c) return; sm.value = c.maison; remplit(); sc.value = id; montre(); },
+  };
+}
+
+/** Contrôle immédiat d'une période sur une chambre, avec la même règle que le serveur. */
+export function verifiePeriode(chambreId, entree, sortie, exclure = []) {
+  const c = chambreParId(chambreId);
+  if (!c || !R.estDate(entree)) return null;
+  const d = R.disponibilite(c.occupations, { entree, sortie: sortie || null }, { exclure });
+  if (d.libre) return { ok: true, texte: `✓ ${c.numero} est libre ${sortie ? "du " + dateFr(entree) + " au " + dateFr(sortie) : "à partir du " + dateFr(entree) + ", sans date de fin (séjour permanent)"}.` };
+  const x = d.conflits[0];
+  return { ok: false, texte: `${c.numero} est réservée du ${dateFr(x.entree)}${x.sortie ? " au " + dateFr(x.sortie) : " sans date de fin"} (séjour ${x.numero || ""}). Choisissez d'autres dates ou une autre chambre.` };
+}
+
+/* -------------------------------------------------------------- personnes */
+/** Bloc identité d'une personne. options.existant : recherche d'une fiche senior. */
+export function blocPersonne(el, n, { niveau = true, naissance = true, genre = true } = {}) {
+  el.innerHTML = `<h2>Personne ${n}</h2>
+    <div class="grille-2">
+      <div class="champ"><label>Nom</label><input data-r="nom" autocomplete="off" autocapitalize="characters"></div>
+      <div class="champ"><label>Prénom</label><input data-r="prenom" autocomplete="off"></div>
+      ${genre ? `<div class="champ"><label>Civilité</label><select data-r="genre">${opt([["Féminin", "Madame"], ["Masculin", "Monsieur"]], "")}</select></div>` : ""}
+      ${naissance ? `<div class="champ"><label>Date de naissance <span style="font-weight:400;color:var(--sourdine)">(facultative)</span></label><input type="date" data-r="naissance"></div>` : ""}
+      ${niveau ? `<div class="champ"><label>Niveau d'accompagnement</label><div class="choix" data-r="niveau"></div></div>` : ""}
+    </div>`;
+  let niv = "";
+  if (niveau) choix(el.querySelector('[data-r="niveau"]'), R.NIVEAUX.map((x) => [x, x.replace("AIDE", "Aide")]), "", (v) => { niv = v; });
+  const q = (k) => el.querySelector(`[data-r="${k}"]`);
+  return {
+    lit: () => ({ nom: q("nom").value.trim(), prenom: q("prenom").value.trim(), genre: genre ? q("genre").value || null : null, naissance: naissance ? q("naissance").value || null : null, niveau: niveau ? niv || null : null }),
+    remplit(p) {
+      if (p.nom != null) q("nom").value = p.nom; if (p.prenom != null) q("prenom").value = p.prenom;
+      if (p.niveau && niveau) { niv = p.niveau; el.querySelectorAll('[data-r="niveau"] button').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === p.niveau))); }
+    },
+  };
+}
+
+/* --------------------------------------------------------------- séjour */
+/** Type de séjour, date d'entrée, fin (durée type ou date). */
+export function blocSejour(el, { onChange = () => {}, titre = "Séjour" } = {}) {
+  el.innerHTML = `<h2>${esc(titre)}</h2>
+    <div class="champ"><label>Type de séjour</label><select data-r="type">${opt(optionsTypes(), "", "Choisir un type de séjour")}</select></div>
+    <div class="grille-2">
+      <div class="champ"><label>Date d'entrée</label><input type="date" data-r="entree" value="${aujourdhui()}"></div>
+      <div class="champ" data-r="bloc-fin" hidden><label>Durée</label><select data-r="duree">${opt(R.DUREES.map(([l]) => [l, l]).concat([["date", "Jusqu'à une date précise"]]), "", "Choisir une durée")}</select></div>
+      <div class="champ" data-r="bloc-date" hidden><label>Date de fin</label><input type="date" data-r="fin"></div>
+    </div>`;
+  const q = (k) => el.querySelector(`[data-r="${k}"]`);
+  const maj = () => {
+    const court = R.estCourt(q("type").value);
+    q("bloc-fin").hidden = !court;
+    q("bloc-date").hidden = !court || q("duree").value !== "date";
+    if (court && q("duree").value && q("duree").value !== "date") q("fin").value = R.finSejour(q("entree").value, q("duree").value) || "";
+    onChange(lit());
+  };
+  const lit = () => { const type = q("type").value; return { type, entree: q("entree").value, fin: R.estCourt(type) ? q("fin").value || null : null, duree: q("duree").value || null }; };
+  el.addEventListener("change", maj); el.addEventListener("input", maj);
+  return { lit, remplit(s) { if (s.type) q("type").value = s.type; if (s.entree) q("entree").value = s.entree; if (s.fin) { q("duree").value = "date"; q("fin").value = s.fin; } maj(); } };
+}
+
+/* --------------------------------------------------------- vérification */
+/**
+ * Bouton « Vérifier » puis « Enregistrer » : erreurs bloquantes, récapitulatif, envoi.
+ * prepare() renvoie { erreurs: [], lignes: [[libellé, valeur]...], corps } ; module : id du parcours.
+ */
+export function finalisation(el, module, prepare) {
+  el.innerHTML = `<div class="carte"><h2>Vérification</h2><div data-r="recap"><p class="encadre info">Vérifiez la saisie avant d'enregistrer.</p></div>
+    <div class="encadre" data-r="msg" hidden></div>
+    <div class="actions"><button type="button" class="bouton second" data-r="verifier">Vérifier</button><button type="button" class="bouton" data-r="enregistrer" disabled>Enregistrer dans Notion</button></div></div>`;
+  const q = (k) => el.querySelector(`[data-r="${k}"]`);
+  let corps = null;
+  q("verifier").onclick = () => {
+    q("msg").hidden = true;
+    const p = prepare();
+    if (p.erreurs.length) { corps = null; q("enregistrer").disabled = true; q("recap").innerHTML = `<div class="encadre erreur">${p.erreurs.map(esc).join("<br>")}</div>`; return; }
+    corps = p.corps;
+    q("recap").innerHTML = recap(p.lignes) + (p.alertes || []).map((a) => `<p class="encadre attention">${esc(a)}</p>`).join("");
+    q("enregistrer").disabled = false;
+  };
+  q("enregistrer").onclick = async () => {
+    if (!corps) return;
+    q("enregistrer").disabled = true; q("enregistrer").textContent = "Enregistrement…";
+    try {
+      const r = await api("/api/saisie/" + module, corps);
+      el.querySelector(".carte").innerHTML = `<h2>Enregistré</h2><p class="encadre ok">✓ ${esc(r.titre)}</p>
+        <p>${(r.liens || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.libelle)}</a>`).join(" · ")}</p>
+        <p style="font-size:13px;color:var(--sourdine)">${r.notifCodir && r.notifCodir.envoye ? "E-mail d'information envoyé au CODIR." : "E-mail CODIR non parti : noté dans le journal."}</p>
+        <div class="actions"><a class="bouton second" href="/">Retour à l'accueil</a><a class="bouton" href="${location.pathname}">Nouvelle saisie</a></div>`;
+    } catch (e) {
+      message(q("msg"), "erreur", e.message);
+      q("enregistrer").disabled = false; q("enregistrer").textContent = "Enregistrer dans Notion";
+    }
+  };
+  // Toute modification oblige à revérifier.
+  document.addEventListener("input", (e) => { if (!el.contains(e.target)) { corps = null; q("enregistrer").disabled = true; } }, true);
+  document.addEventListener("click", (e) => { if (!el.contains(e.target) && e.target.closest(".choix")) { corps = null; q("enregistrer").disabled = true; } }, true);
+}
+
+/** Recherche d'une occupation (séjour) + conjoint éventuel. */
+export function chercheOccupation(input, liste, quand, onPick) {
+  import("/app/commun.js").then(({ recherche }) => recherche(input, liste, "occupations", async (o) => {
+    let conjoint = null;
+    if (o.senior && o.senior.conjoint) {
+      const { resultats } = await api("/api/recherche?type=occupations-senior&id=" + encodeURIComponent(o.senior.conjoint));
+      conjoint = resultats.find((x) => x.chambres[0] === o.chambres[0]) || resultats[0] || null;
+    }
+    onPick(o, conjoint);
+  }, { quand }));
+}
+
+export const page = (html) => { const m = document.createElement("main"); m.innerHTML = html; document.body.append(m); return m; };
+export { R, $, esc, api, choix, aujourdhui, dateFr, recap, message };

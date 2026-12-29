@@ -1,0 +1,105 @@
+// Module « Faire entrer quelqu'un » : nouvelle arrivée, depuis un prospect, un devis ou sans suivi.
+import { garde } from "/app/commun.js";
+import { page, $, esc, choix, dateFr, R, api, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, blocSejour, verifiePeriode, finalisation } from "/app/composants.js";
+
+page(`
+  <h1>Faire entrer quelqu'un</h1>
+  <p class="sous-titre">Enregistrer une entrée dans une maison. <a class="lien-aide" href="https://www.notion.so" target="_blank" rel="noopener">Aide</a></p>
+  <div class="carte"><h2>Cette personne était-elle déjà suivie ?</h2><div class="choix" id="origine"></div>
+    <div id="bloc-recherche" hidden><div class="champ" style="margin-top:14px"><label id="lib-recherche"></label><input id="q" autocomplete="off" placeholder="Nom de famille"><ul class="resultats" id="res" hidden></ul></div></div>
+    <div id="repris"></div></div>
+  <div class="carte"><h2>Qui entre ?</h2><div class="choix" id="config"></div></div>
+  <div class="carte"><h2>Chambre</h2><div id="ch1"></div><div id="ch2-bloc" hidden><div id="ch2"></div></div></div>
+  <div class="carte" id="p1"></div><div class="carte" id="p2" hidden></div>
+  <div class="carte" id="sejour"></div>
+  <p class="encadre" id="dispo" hidden></p>
+  <div id="fin"></div>`);
+
+await garde("arrivee");
+await parc();
+const etat = { origine: "aucun", config: "1", prospects: [], devis: null, existants: [null, null] };
+const P1 = blocPersonne($("p1"), 1), P2 = blocPersonne($("p2"), 2);
+const ch1 = await selecteurChambre($("ch1"), { onChange: controle });
+let ch2 = null;
+const S = blocSejour($("sejour"), { onChange: controle });
+
+choix($("config"), [["1", "Une personne"], ["2m", "Un couple dans une même chambre"], ["2d", "Un couple dans deux chambres"]], "1", async (v) => {
+  etat.config = v; $("p2").hidden = v === "1"; $("ch2-bloc").hidden = v !== "2d";
+  if (v === "2d" && !ch2) ch2 = await selecteurChambre($("ch2"), { etiquette: "Chambre de la personne 2", onChange: controle });
+  controle();
+});
+choix($("origine"), [["prospect", "Oui, comme prospect chaud"], ["devis", "Oui, un devis a été fait"], ["aucun", "Non, première arrivée sans suivi"]], "aucun", (v) => {
+  etat.origine = v; $("bloc-recherche").hidden = v === "aucun";
+  $("lib-recherche").textContent = v === "prospect" ? "Rechercher le prospect chaud" : "Rechercher le devis"; $("q").value = ""; $("res").hidden = true;
+});
+let minuteur;
+$("q").addEventListener("input", () => {
+  clearTimeout(minuteur); const q = $("q").value.trim();
+  if (q.length < 2) { $("res").hidden = true; return; }
+  minuteur = setTimeout(async () => {
+    const type = etat.origine === "devis" ? "devis" : "prospects";
+    const { resultats } = await api(`/api/recherche?type=${type}&q=` + encodeURIComponent(q));
+    $("res").innerHTML = resultats.map((r, i) => `<li><button type="button" data-i="${i}">${esc(r.titre)}<small>${esc(r.detail || "")}</small></button></li>`).join("") || '<li style="padding:10px 12px">Aucun résultat</li>';
+    $("res").hidden = false;
+    $("res").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("res").hidden = true; (type === "devis" ? depuisDevis : depuisProspect)(resultats[+b.dataset.i]); };
+  }, 250);
+});
+const decoupe = (titre) => { const [nom, ...p] = (titre || "").split(" "); return { nom, prenom: p.join(" ") }; };
+
+async function depuisProspect(p) {
+  etat.prospects = [p.id];
+  P1.remplit(p.nom ? { nom: p.nom, prenom: p.prenom } : decoupe(p.titre));
+  let msg = `Prospect repris : <b>${esc(p.titre)}</b>. Il passera en « Converti ».`;
+  if (p.chambres.length === 1) ch1.fixe(p.chambres[0]);
+  if (p.chambres.length > 1) msg += "<br>⚠ Deux chambres étaient visées : choisissez celle de l'arrivée.";
+  if (p.typeSejour) S.remplit({ type: p.typeSejour, entree: p.arrivee || undefined, fin: p.sortie || undefined });
+  if (p.devis && p.devis[0]) etat.devis = { id: p.devis[0], titre: "devis du prospect" };
+  if (p.conjoint) {
+    msg += "<br>Ce prospect a un conjoint : choisissez « Un couple » si les deux entrent.";
+    etat.prospects.push(p.conjoint);
+  }
+  $("repris").innerHTML = `<p class="encadre info">${msg}</p>`;
+}
+function depuisDevis(dv) {
+  etat.devis = dv;
+  P1.remplit({ ...decoupe(dv.titre), niveau: dv.niveau });
+  if (dv.chambre) ch1.fixe(dv.chambre.id);
+  const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
+  $("repris").innerHTML = `<p class="encadre info">Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}). Il sera relié à l'occupation et passera en « Accepté ».</p>`
+    + (vieux ? '<p class="encadre attention">Devis de plus de 30 jours : vérifiez qu\'il est toujours valable.</p>' : "")
+    + (dv.statut === "Brouillon" ? '<p class="encadre attention">Devis au statut Brouillon.</p>' : "");
+}
+function controle() {
+  const s = S.lit(), el = $("dispo");
+  const v = ch1 && ch1.valeur() ? verifiePeriode(ch1.valeur(), s.entree, R.estCourt(s.type) ? s.fin : null) : null;
+  const v2 = etat.config === "2d" && ch2 && ch2.valeur() ? verifiePeriode(ch2.valeur(), s.entree, R.estCourt(s.type) ? s.fin : null) : null;
+  const tout = [v, v2].filter(Boolean);
+  el.hidden = !tout.length;
+  if (tout.length) { const ko = tout.find((x) => !x.ok); el.className = "encadre " + (ko ? "erreur" : "ok"); el.textContent = tout.map((x) => x.texte).join(" "); }
+}
+
+finalisation($("fin"), "arrivee", () => {
+  const s = S.lit(), couple = etat.config !== "1";
+  const p1 = P1.lit(), p2 = couple ? P2.lit() : null;
+  const c1 = ch1.valeur(), c2 = etat.config === "2d" ? ch2 && ch2.valeur() : c1;
+  const v = c1 ? verifiePeriode(c1, s.entree, R.estCourt(s.type) ? s.fin : null) : null;
+  const v2 = etat.config === "2d" && c2 ? verifiePeriode(c2, s.entree, R.estCourt(s.type) ? s.fin : null) : null;
+  const erreurs = [
+    ...(c1 ? [] : ["Choisissez la chambre."]), ...(etat.config === "2d" && !c2 ? ["Choisissez la chambre de la personne 2."] : []),
+    ...(etat.config === "2d" && c1 && c1 === c2 ? ["Deux chambres différentes pour un couple dans deux chambres."] : []),
+    ...R.controlePersonne(p1), ...(p2 ? R.controlePersonne(p2).map((e) => "Personne 2 : " + e) : []),
+    ...(p1.niveau ? [] : ["Niveau d'accompagnement de la personne 1 à choisir."]), ...(p2 && !p2.niveau ? ["Niveau d'accompagnement de la personne 2 à choisir."] : []),
+    ...R.controleSejour(s), ...(v && !v.ok ? [v.texte] : []), ...(v2 && !v2.ok ? [v2.texte] : []),
+  ];
+  const sej = { type: s.type, entree: s.entree, fin: R.estCourt(s.type) ? s.fin : null };
+  const personnes = [{ ...p1, chambreId: c1, sejour: sej }, ...(p2 ? [{ ...p2, chambreId: c2, sejour: sej }] : [])];
+  const alertes = personnes.some((p) => !p.naissance) ? ["Date de naissance non renseignée : à compléter ensuite dans Notion."] : [];
+  return {
+    erreurs, alertes,
+    lignes: [["Personne(s)", personnes.map((p) => R.nomFiche(p.nom, p.prenom)).join(" et ")], ["Chambre", libelleChambre(chambreParId(c1)) + (c2 && c2 !== c1 ? " et " + libelleChambre(chambreParId(c2)) : "")],
+      ["Type de séjour", s.type], ["Date d'entrée", dateFr(s.entree)], ...(R.estCourt(s.type) ? [["Date de fin", dateFr(s.fin)]] : []),
+      ["Niveau d'accompagnement", personnes.map((p) => p.niveau).join(" / ")], ["Origine", { prospect: "Prospect chaud (passera en Converti)", devis: "Devis (passera en Accepté)", aucun: "Première arrivée sans suivi" }[etat.origine]]],
+    corps: { personnes, prospectIds: etat.origine === "prospect" ? (couple ? etat.prospects : etat.prospects.slice(0, 1)) : [], devisId: etat.devis ? etat.devis.id : null,
+      origine: { prospect: "Prospect chaud, passé en « Converti »", devis: "Devis, passé en « Accepté »", aucun: "Première arrivée sans suivi" }[etat.origine] },
+  };
+});

@@ -33,7 +33,7 @@ textarea{min-height:84px;resize:vertical}
 .choix{display:flex;flex-wrap:wrap;gap:8px}
 .choix button{font:inherit;font-size:15px;font-weight:500;background:#fff;color:var(--indigo);border:1px solid var(--indigo);border-radius:10px;padding:10px 16px;cursor:pointer;flex:1 1 auto;min-height:44px}
 .choix button[aria-pressed="true"]{background:var(--indigo);color:#fff}
-.bouton{font:inherit;font-weight:600;font-size:15px;border-radius:10px;padding:12px 22px;cursor:pointer;border:1px solid var(--indigo);background:var(--indigo);color:#fff;min-height:46px}
+.bouton{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;font-size:15px;border-radius:10px;padding:12px 22px;cursor:pointer;border:1px solid var(--indigo);background:var(--indigo);color:#fff;min-height:46px}
 .bouton:hover{background:var(--indigo-dark)}
 .bouton.second{background:#fff;color:var(--indigo)}
 .bouton.danger{background:var(--alerte);border-color:var(--alerte)}

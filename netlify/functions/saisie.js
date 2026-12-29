@@ -10,7 +10,7 @@
 // Si Notion cesse de répondre au milieu, la réponse dit ce qui a été créé, le journal passe
 // en « Bloquée » et un e-mail « Saisie incomplète » part au CODIR.
 import { autorise } from "../lib/session.js";
-import { DS, P, notion, creePage, majPage, lit, option, verifieSchema, occupation, occupationsChambre, prochainNumeroOcc } from "../lib/notion-app.js";
+import { DS, P, notion, creePage, majPage, lit, option, verifieSchema, occupation, occupationsChambre, prochainNumeroOcc, requete } from "../lib/notion-app.js";
 import { envoieNotification, proprietesJournal } from "../lib/notifications.js";
 import { viderCacheParc } from "./recherche.js";
 import * as R from "../../app/regles.js";
@@ -311,8 +311,13 @@ const PARCOURS = {
       await majPage(id, { "Date Sortie": P.date(o.entree), "Raisons de sortie": P.texte("Arrivée annulée · " + d.raison) });
       suivi.occModifiees.push(id);
     }
-    for (const pid of d.prospectIds || []) if (d.devenirProspect) await majPage(pid, { Statut: P.choix(await option("PROSPECTS", "Statut", d.devenirProspect)) });
-    for (const did of d.devisIds || []) await majPage(did, { "Statut du devis": P.choix(await option("DEVIS", "Statut du devis", "Refusé")) });
+    const nomP = await nomSenior(o.seniors[0]);
+    // Prospect d'origine : celui indiqué, sinon la fiche « Converti » au même nom.
+    const prospects = d.prospectIds && d.prospectIds.length ? d.prospectIds
+      : (await requete("PROSPECTS", { and: [{ property: "Prospect", title: { equals: nomP } }, { property: "Statut", select: { equals: "Converti" } }] }, undefined, 5)).map((p) => p.id);
+    d.prospectIds = prospects;
+    for (const pid of prospects) if (d.devenirProspect) await majPage(pid, { Statut: P.choix(await option("PROSPECTS", "Statut", d.devenirProspect)) });
+    for (const did of d.devisIds || o.devis || []) await majPage(did, { "Statut du devis": P.choix(await option("DEVIS", "Statut du devis", "Refusé")) });
     const ch = await chambre(o.chambres[0]);
     const nom = await nomSenior(o.seniors[0]);
     return {
