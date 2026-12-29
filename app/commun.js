@@ -2,6 +2,20 @@
 // Chargé en module ES : import { garde, api, ... } from "/app/commun.js".
 
 export const $ = (id) => document.getElementById(id);
+/* ------------------------------------------------- guide (page COMMERCIAL) */
+export const GUIDE = "https://www.notion.so/44570343bf388186893fc661f344bbe6";
+export const AIDE = {
+  devis: "https://www.notion.so/44570343bf38819a897adac1ac1d6507",
+  prospect: "https://www.notion.so/44570343bf38814a9c60d876b187b0a6",
+  arrivee: "https://www.notion.so/44570343bf3881e2b09adb8410059381",
+  "modifier-arrivee": "https://www.notion.so/44570343bf38817eba02f90f2cd428de",
+  transfert: "https://www.notion.so/44570343bf38811b93ecfd1407c9ad6a",
+  sejour: "https://www.notion.so/44570343bf3881c08b21cbb1e90ae54f",
+  depart: "https://www.notion.so/44570343bf38816fab34c00410c2ee4c",
+  annulation: "https://www.notion.so/44570343bf3881fabc53eed60304adeb",
+};
+export const lienAide = (module) => `<a class="lien-aide" href="${AIDE[module] || GUIDE}" target="_blank" rel="noopener">Aide</a>`;
+
 export const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /* ------------------------------------------------------------ session */

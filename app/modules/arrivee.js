@@ -1,10 +1,10 @@
 // Module « Faire entrer quelqu'un » : nouvelle arrivée, depuis un prospect, un devis ou sans suivi.
-import { garde } from "/app/commun.js";
+import { garde, lienAide } from "/app/commun.js";
 import { page, $, esc, choix, dateFr, R, api, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, blocSejour, verifiePeriode, finalisation } from "/app/composants.js";
 
 page(`
   <h1>Faire entrer quelqu'un</h1>
-  <p class="sous-titre">Enregistrer une entrée dans une maison. <a class="lien-aide" href="https://www.notion.so" target="_blank" rel="noopener">Aide</a></p>
+  <p class="sous-titre">Enregistrer une entrée dans une maison. ${lienAide("arrivee")}</p>
   <div class="carte"><h2>Cette personne était-elle déjà suivie ?</h2><div class="choix" id="origine"></div>
     <div id="bloc-recherche" hidden><div class="champ" style="margin-top:14px"><label id="lib-recherche"></label><input id="q" autocomplete="off" placeholder="Nom de famille"><ul class="resultats" id="res" hidden></ul></div></div>
     <div id="repris"></div></div>

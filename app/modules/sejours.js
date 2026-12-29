@@ -1,13 +1,13 @@
 // Modules « Vie du séjour » et « Modifier / annuler une arrivée » : même squelette.
 // Chaque module choisit un séjour (occupation), puis remplit son propre formulaire.
-import { garde } from "/app/commun.js";
+import { garde, lienAide } from "/app/commun.js";
 import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, verifiePeriode, finalisation, chercheOccupation, LIBELLE_TYPE } from "/app/composants.js";
 
 /**
  * @param {{module: string, titre: string, sousTitre: string, quand: string, formulaire: string, init: Function, prepare: Function}} m
  */
 export async function moduleSejour(m) {
-  page(`<h1>${esc(m.titre)}</h1><p class="sous-titre">${esc(m.sousTitre)} <a class="lien-aide" href="https://www.notion.so" target="_blank" rel="noopener">Aide</a></p>
+  page(`<h1>${esc(m.titre)}</h1><p class="sous-titre">${esc(m.sousTitre)} ${lienAide(m.module)}</p>
     <div class="carte"><h2>Qui ?</h2><div class="champ"><label>Rechercher le colocataire</label><input id="q" autocomplete="off" placeholder="Nom de famille"><ul class="resultats" id="res" hidden></ul></div>
       <div id="choisi"></div></div>
     <div id="form" hidden>${m.formulaire}</div><div id="fin" hidden></div>`);

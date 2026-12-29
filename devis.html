@@ -1148,7 +1148,8 @@ async function session(){
   if(MOI && MOI.mode === "m365"){
     $("portail").classList.add("cache");
     const nav = $("modules");
-    nav.innerHTML = (MOI.modules.length > 1 ? '<a href="/">Accueil</a>' : "")
+    nav.innerHTML = (MOI.modules.length > 1 || MOI.admin ? '<a href="/">Accueil</a>' : "")
+      + '<a href="https://www.notion.so/44570343bf38819a897adac1ac1d6507" target="_blank" rel="noopener">Aide</a>'
       + '<a href="/api/auth/sortie">Se déconnecter</a>';
     nav.hidden = false;
   }

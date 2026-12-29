@@ -1,6 +1,6 @@
 // Module « Annuler une arrivée prévue » : l'occupation est conservée, sortie = entrée, raison notée.
 import { moduleSejour, $, choix, dateFr } from "/app/modules/sejours.js";
-// Liste proposée, à valider par Gary.
+// Liste validée par Gary le 29/12/2026.
 const RAISONS = ["La famille a choisi une autre solution", "Raison de santé", "Raison financière", "Report sans date", "Décès", "Autre"];
 let raison = "", devenir = "À recycler";
 moduleSejour({

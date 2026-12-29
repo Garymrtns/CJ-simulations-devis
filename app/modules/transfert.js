@@ -1,6 +1,6 @@
 // Module « Transfert de chambre » : seul, avec le conjoint, ou pour rejoindre le conjoint.
 import { moduleSejour, $, choix, aujourdhui, dateFr, R, selecteurChambre, libelleChambre, chambreParId, verifiePeriode, LIBELLE_TYPE } from "/app/modules/sejours.js";
-// Liste proposée, à valider par Gary.
+// Liste validée par Gary le 29/12/2026.
 const RAISONS = ["Demande du colocataire ou de la famille", "Chambre plus adaptée à l'autonomie", "Rapprochement du conjoint", "Organisation de la maison", "Autre"];
 let CH = null, raison = "";
 moduleSejour({

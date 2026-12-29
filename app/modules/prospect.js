@@ -1,10 +1,10 @@
 // Module « Ajouter un prospect chaud » (création, ou reprise d'une fiche existante).
-import { garde } from "/app/commun.js";
+import { garde, lienAide } from "/app/commun.js";
 import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, finalisation, api } from "/app/composants.js";
 
 const m = page(`
   <h1>Ajouter un prospect chaud</h1>
-  <p class="sous-titre">Une famille intéressée par une chambre. <a class="lien-aide" href="https://www.notion.so" target="_blank" rel="noopener">Aide</a></p>
+  <p class="sous-titre">Une famille intéressée par une chambre. ${lienAide("prospect")}</p>
   <div class="carte"><h2>Ce prospect est-il déjà connu ?</h2><div class="choix" id="origine"></div>
     <div id="bloc-recherche" hidden><div class="champ" style="margin-top:14px"><label id="lib-recherche"></label><input id="q" autocomplete="off" placeholder="Nom de famille"><ul class="resultats" id="res" hidden></ul></div></div>
     <p class="encadre info" id="repris" hidden></p></div>
