@@ -1,0 +1,54 @@
+# Notifications CODIR
+
+À chaque saisie validée dans L'Application - Chez Jeannette, un e-mail récapitulatif part vers les membres du CODIR concernés. Ces e-mails d'information **s'ajoutent** aux envois existants : le devis PDF envoyé à la personne « Émis par » (devis.js) ne change pas.
+
+Aperçu de tous les modèles (données fictives) : `node scripts/apercu-notifications.mjs apercu.html`.
+
+## Qui reçoit quoi
+
+| | |
+|---|---|
+| Expéditeur | admin@chezjeannette.fr (`NOTIF_EXPEDITEUR`) |
+| Destinataires | gary@, alexandre@, josephine@chezjeannette.fr (`NOTIF_DESTINATAIRES`, séparées par des virgules) |
+| « Répondre à » | la personne qui a fait la saisie |
+| Coupure générale | `NOTIF_ACTIVE=non` |
+
+Les identifiants Microsoft 365 sont ceux du simulateur (`M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`).
+
+## Types d'e-mails
+
+Devis validé · Nouveau prospect chaud · Prospect chaud modifié · Nouvelle arrivée · Arrivée prévue modifiée · Transfert de chambre · Séjour modifié (prolongation, changement de type, passage en permanent) · Départ · Arrivée annulée · Saisie incomplète (alerte quand Notion a cessé de répondre en cours d'enregistrement).
+
+Objet : `[CJ] <type> · <personne(s)> · <maison, chambre> · <date ou montant>`, pour trier et rechercher facilement dans Outlook.
+
+Corps : pastille du type, phrase d'une ligne, « Saisi par X, le … · journal n° … », tableau de ce qui a été enregistré (ou avant → après pour une modification, les valeurs changées surlignées), points « À savoir », boutons vers les pages Notion.
+
+## Règles
+
+- Un e-mail par saisie validée ; un couple = un seul e-mail.
+- Envoyé **après** l'écriture du journal SAISIES COMMERCIALES.
+- Un échec d'envoi ne bloque jamais la saisie : `envoieNotification` ne lève pas d'erreur et renvoie `{envoye, motif}`, que l'appelant inscrit dans le journal.
+- Pas de date de naissance, téléphone, e-mail ou adresse des personnes dans l'e-mail (filtre automatique sur le nom du champ). Les motifs détaillés de départ ou d'annulation restent dans Notion.
+- Vocabulaire : colocataire / habitant, maison (jamais « résident », « établissement »).
+
+## Intégration
+
+```js
+import { envoieNotification } from "../lib/notifications.js";
+// ... après l'écriture du journal :
+const notif = await envoieNotification(saisie);
+// notif.envoye === false → écrire notif.motif dans le journal
+```
+
+Le format `saisie` est documenté en tête de `netlify/lib/notifications.js` (typedef `Saisie`) ; un exemple par type est dans `tests/fixtures/notifications.mjs`.
+
+## Avant la mise en ligne (côté Microsoft 365)
+
+1. Autoriser l'application Azure du simulateur à envoyer **en tant que admin@chezjeannette.fr** : permission Graph `Mail.Send` (application) déjà accordée pour les devis ; si une *Application Access Policy* limite les boîtes autorisées, y ajouter admin@chezjeannette.fr.
+2. Vérifier que admin@chezjeannette.fr est une boîte (ou boîte partagée) existante.
+3. Dans Netlify, ajouter `NOTIF_EXPEDITEUR` et, si besoin, `NOTIF_DESTINATAIRES`.
+4. Faire une saisie de test et vérifier la réception chez les trois destinataires (et l'arrivée hors courrier indésirable).
+
+## Tests
+
+`node --test tests/notifications.test.mjs` : construction de chaque type, échappement HTML, filtre des données personnelles, destinataires par défaut, envoi qui ne lève jamais d'erreur, appel Graph (expéditeur, destinataires, réponse, logo intégré).
