@@ -26,6 +26,9 @@ export const DS = {
   DEVIS_ANCIEN: ds("DEVIS_ANCIEN", "2ae70343-bf38-802d-9627-000b5df4e3eb"),
 };
 
+/** Noms affichés des bases, pour les messages d'erreur. */
+export const NOMS_BASES = { SENIORS: "SENIORS", OCCUPATIONS: "OCCUPATIONS", CHAMBRES: "CHAMBRES", PROSPECTS: "PROSPECTS CHAUDS", SAISIES: "SAISIES COMMERCIALES", DEVIS: "DEVIS", MAISONS: "MAISONS PARTAGEES", DEVIS_ANCIEN: "DEVIS / SIMULATIONS" };
+
 /** Colonnes écrites par l'application, contrôlées au démarrage de chaque saisie. */
 export const COLONNES = {
   SENIORS: ["NOM Prénom", "Genre", "Date Naiss.", "Niveau AIDE", "Conjoint"],
@@ -51,7 +54,16 @@ export async function notion(chemin, corps, methode) {
       await new Promise((ok) => setTimeout(ok, (Number(r.headers.get("retry-after")) || 0.6 * (essai + 1)) * 1000));
       continue;
     }
-    if (!r.ok) throw new Error("Notion " + r.status + " " + (await r.text()).slice(0, 300));
+    if (!r.ok) {
+      const texte = await r.text();
+      // Base non partagée avec la connexion Notion : message clair, avec le nom de la base.
+      if (r.status === 404 && /object_not_found/.test(texte)) {
+        const id = (texte.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/) || [])[0];
+        const base = Object.keys(DS).find((k) => DS[k] === id);
+        throw new Error(`L'Application n'a pas accès à la base Notion ${base ? "« " + NOMS_BASES[base] + " »" : id || ""} : la connexion Notion doit y être ajoutée (prévenez l'administrateur).`);
+      }
+      throw new Error("Notion " + r.status + " " + texte.slice(0, 300));
+    }
     return r.json();
   }
 }

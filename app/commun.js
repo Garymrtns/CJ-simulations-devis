@@ -127,3 +127,21 @@ export function message(el, type, texte, lien) {
   el.hidden = false;
   el.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
+
+/* ------------------------------------------- erreurs non affichées ailleurs */
+// Une recherche ou un chargement qui échoue ne doit jamais laisser un écran à moitié rempli sans explication.
+function bandeauErreur(texte) {
+  let b = document.getElementById("erreur-globale");
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "erreur-globale"; b.className = "encadre erreur"; b.setAttribute("role", "alert");
+    b.style.cssText = "position:sticky;top:0;z-index:50;margin:0 0 12px";
+    (document.querySelector("main") || document.body).prepend(b);
+  }
+  b.textContent = texte;
+}
+window.addEventListener("unhandledrejection", (e) => {
+  const m = (e.reason && e.reason.message) || String(e.reason || "Erreur inconnue");
+  if (m === "Connexion expirée") return;
+  bandeauErreur("Problème de chargement : " + m);
+});
