@@ -27,18 +27,20 @@ Corps : pastille du type, phrase d'une ligne, « Saisi par X, le … · journal 
 
 - Un e-mail par saisie validée ; un couple = un seul e-mail.
 - Envoyé **après** l'écriture du journal SAISIES COMMERCIALES.
-- Un échec d'envoi ne bloque jamais la saisie : `envoieNotification` ne lève pas d'erreur et renvoie `{envoye, motif}`, que l'appelant inscrit dans le journal.
+- Un échec d'envoi ne bloque jamais la saisie : `envoieNotification` ne lève pas d'erreur et renvoie `{envoye, motif}`, que l'appelant inscrit dans le journal avec `proprietesJournal`.
 - Pas de date de naissance, téléphone, e-mail ou adresse des personnes dans l'e-mail (filtre automatique sur le nom du champ). Les motifs détaillés de départ ou d'annulation restent dans Notion.
 - Vocabulaire : colocataire / habitant, maison (jamais « résident », « établissement »).
 
 ## Intégration
 
 ```js
-import { envoieNotification } from "../lib/notifications.js";
+import { envoieNotification, proprietesJournal } from "../lib/notifications.js";
 // ... après l'écriture du journal :
 const notif = await envoieNotification(saisie);
-// notif.envoye === false → écrire notif.motif dans le journal
+await notion.pages.update({ page_id: idLigneJournal, properties: proprietesJournal(notif) });
 ```
+
+Colonnes du journal SAISIES COMMERCIALES (créées le 29/12/2026) : « Notification CODIR envoyée » (case) et « Motif notification » (texte, vide si tout va bien). Une vue filtrée « case décochée » montre les e-mails qui ne sont pas partis.
 
 Le format `saisie` est documenté en tête de `netlify/lib/notifications.js` (typedef `Saisie`) ; un exemple par type est dans `tests/fixtures/notifications.mjs`.
 

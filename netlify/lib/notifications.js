@@ -213,3 +213,17 @@ export async function envoieNotification(s, options = {}) {
     return { envoye: false, motif: e instanceof Error ? e.message : String(e) };
   }
 }
+
+/**
+ * Propriétés à écrire sur la ligne du journal SAISIES COMMERCIALES après l'envoi
+ * (colonnes créées le 29/12/2026, validées par Gary).
+ * @param {{envoye: boolean, motif?: string}} resultat retour de envoieNotification
+ */
+export function proprietesJournal(resultat) {
+  return {
+    "Notification CODIR envoyée": { checkbox: !!resultat.envoye },
+    "Motif notification": {
+      rich_text: resultat.envoye || !resultat.motif ? [] : [{ type: "text", text: { content: String(resultat.motif).slice(0, 1900) } }],
+    },
+  };
+}

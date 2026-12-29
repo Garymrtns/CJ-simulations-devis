@@ -57,3 +57,11 @@ test("l'envoi part d'admin@, vers les trois destinataires, réponse à l'auteur"
   assert.equal(corps.message.replyTo[0].emailAddress.address, "marion@chezjeannette.fr");
   assert.equal(corps.message.attachments[0].contentId, "logo-cj");
 });
+
+test("propriétés du journal selon le résultat d'envoi", async () => {
+  const { proprietesJournal } = await import("../netlify/lib/notifications.js");
+  assert.deepEqual(proprietesJournal({ envoye: true }), { "Notification CODIR envoyée": { checkbox: true }, "Motif notification": { rich_text: [] } });
+  const echec = proprietesJournal({ envoye: false, motif: "Microsoft 365 : boîte introuvable" });
+  assert.equal(echec["Notification CODIR envoyée"].checkbox, false);
+  assert.equal(echec["Motif notification"].rich_text[0].text.content, "Microsoft 365 : boîte introuvable");
+});
