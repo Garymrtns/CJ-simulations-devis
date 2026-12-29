@@ -1,21 +1,19 @@
-# Mise en ligne de L'Application (site de test)
+# Mise en ligne de L'Application
 
-Ordre à suivre : Netlify d'abord (pour connaître l'adresse du site), puis Microsoft 365, puis Notion, puis les variables. Le site actuel des commerciales (branche main) n'est pas touché.
+Choix du 29/12/2026 : L'Application est une **version de branche** du site actuel `cj-simulations-devis` (offre Netlify gratuite : une version de branche ne consomme pas de crédits, alors qu'un nouveau site coûterait 15 crédits par mise à jour, et à zéro crédit tous les sites de l'équipe s'arrêtent). Le site des commerciales (branche main) n'est pas touché. À la bascule, la branche application est fusionnée dans main : l'adresse actuelle devient L'Application, sans rien changer pour l'équipe.
 
 Les secrets (secret client Microsoft, jeton Notion, SESSION_SECRET) sont saisis par Gary lui-même, directement dans Netlify. Ils ne passent jamais par une conversation.
 
-## 1. Netlify : second site sur la branche « application »
+## 1. Netlify : version de branche (fait le 29/12/2026)
 
-1. app.netlify.com › Add new project › Import an existing project › GitHub › dépôt `CJ-simulations-devis`.
-2. Branch to deploy : `application`. Build command : vide. Publish directory : `.` (lu dans netlify.toml). Functions : `netlify/functions` (idem).
-3. Deploy. Puis Project configuration › Change project name : par exemple `cj-application-test`. Adresse obtenue : `https://cj-application-test.netlify.app`.
-4. Le premier déploiement tourne sans variables : la page de connexion s'affiche avec un message d'erreur, c'est normal.
+Site cj-simulations-devis › Project configuration › Build & deploy › Branches and deploy contexts › Branch deploys : « Let me add individual branches » = `application`.
+Adresse : `https://application--cj-simulations-devis.netlify.app`. Chaque envoi sur la branche application la met à jour (gratuit).
 
 ## 2. Microsoft 365 : inscription « L'Application - connexion » (administrateur Entra)
 
 1. entra.microsoft.com › Identité › Applications › Inscriptions d'applications › Nouvelle inscription.
 2. Nom : `L'Application - connexion`. Types de comptes : **comptes de cet annuaire d'organisation uniquement**.
-3. URI de redirection : plateforme **Web**, `https://<adresse-du-site>/api/auth/retour` (adresse de l'étape 1).
+3. URI de redirection : plateforme **Web**, `https://application--cj-simulations-devis.netlify.app/api/auth/retour`. Ajouter aussi `https://cj-simulations-devis.netlify.app/api/auth/retour` (adresse après la bascule).
 4. Créer. Noter l'**ID d'application (client)** et l'**ID de l'annuaire (locataire)**.
 5. Certificats et secrets › Nouveau secret client (24 mois). Copier la **valeur** tout de suite : elle n'est plus affichée ensuite.
 6. Autorisations d'API : laisser `User.Read` (délégué), rien d'autre.
@@ -31,26 +29,26 @@ Ne pas réutiliser l'inscription qui envoie les e-mails (M365_CLIENT_ID) : elle 
 
 Sans cette connexion, l'application utilise NOTION_TOKEN (celle du simulateur actuel), qui doit alors avoir accès aux mêmes bases, y compris DEVIS, PROSPECTS CHAUDS et SAISIES COMMERCIALES.
 
-## 4. Netlify : variables du site de test
+## 4. Netlify : variables de la version de branche
 
-Project configuration › Environment variables › Add a variable (cocher « Contains secret values » pour les secrets).
+Les variables du site actuel (NOTION_TOKEN, M365_*, MOT_DE_PASSE…) s'appliquent déjà à la version de branche : rien à recopier.
+Les nouvelles variables se créent avec une valeur **pour la branche `application` uniquement**, pour ne rien changer au site des commerciales : Project configuration › Environment variables › Add a variable › « Different value for each deploy context » › laisser Production vide › Branch : `application` = la valeur. Cocher « Contains secret values » pour les secrets.
 
-| Variable | Valeur | Secret |
+| Variable | Valeur (branche application) | Secret |
 |---|---|---|
-| NOTION_TOKEN, M365_CLIENT_ID, M365_CLIENT_SECRET, M365_EXPEDITEUR, MOT_DE_PASSE | recopiées du site actuel | oui pour les deux secrets et le mot de passe |
-| M365_TENANT_ID | recopiée du site actuel (même locataire que l'étape 2) | non |
 | AUTH_CLIENT_ID | ID d'application de l'étape 2 | non |
 | AUTH_CLIENT_SECRET | valeur du secret de l'étape 2 | oui |
-| SESSION_SECRET | 64 caractères aléatoires, propres à ce site (ex. Terminal : `openssl rand -hex 32`) | oui |
+| SESSION_SECRET | 64 caractères aléatoires (ex. Terminal : `openssl rand -hex 32`) | oui |
 | ADMINS | adresse de l'administrateur (plusieurs : séparées par des virgules) | non |
 | NOTIF_EXPEDITEUR | `admin@chezjeannette.fr` | non |
 | NOTION_APP_TOKEN | jeton de l'étape 3 | oui |
 
-Facultatives : MODULES_STABLES (modules affichés sans badge « EN TEST », défaut `devis`), NOTIF_ACTIVE (`non` coupe les e-mails d'information), AUTH_DOMAINE (défaut `chezjeannette.fr`), OCC_DECALAGE (défaut 14).
+M365_TENANT_ID (déjà présente) sert aussi à la connexion : même locataire.
+Facultatives : MODULES_STABLES (modules sans badge « EN TEST », défaut `devis`), NOTIF_ACTIVE (`non` coupe les e-mails d'information), AUTH_DOMAINE (défaut `chezjeannette.fr`), OCC_DECALAGE (défaut 14).
 
-Après tout changement de variable : Deploys › Trigger deploy › Deploy project.
+Après tout changement de variable : Deploys › sélectionner le dernier déploiement de la branche application › Retry deploy (gratuit pour une version de branche). Ne pas utiliser « Trigger deploy » sur la production : 15 crédits.
 
-Tant que AUTH_CLIENT_ID, AUTH_CLIENT_SECRET ou SESSION_SECRET manque, le site fonctionne en mode mot de passe d'équipe avec le seul module Devis.
+Tant que AUTH_CLIENT_ID, AUTH_CLIENT_SECRET ou SESSION_SECRET manque, la version de branche fonctionne en mode mot de passe d'équipe avec le seul module Devis.
 
 ## 5. Vérifications après déploiement
 
