@@ -12,6 +12,7 @@ const BASES = {
 };
 for (const [k, v] of Object.entries(BASES)) process.env["NOTION_DS_" + k] = v;
 process.env.NOTION_DS_DEVIS_ANCIEN = "aucune"; // pas d'ancienne base au bac à sable
+process.env.OCC_NUMEROTATION = "max"; // les bases de test ont leur propre ID auto
 Object.assign(process.env, {
   NOTION_TOKEN: process.env.NOTION_TEST_TOKEN || "", NOTIF_ACTIVE: "non",
   AUTH_CLIENT_ID: "test", AUTH_CLIENT_SECRET: "test", SESSION_SECRET: "bac-a-sable-" + Date.now(), M365_TENANT_ID: "test",

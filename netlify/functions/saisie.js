@@ -10,7 +10,7 @@
 // Si Notion cesse de répondre au milieu, la réponse dit ce qui a été créé, le journal passe
 // en « Bloquée » et un e-mail « Saisie incomplète » part au CODIR.
 import { autorise } from "../lib/session.js";
-import { DS, P, notion, creePage, majPage, lit, option, verifieSchema, occupation, occupationsChambre, prochainNumeroOcc, requete } from "../lib/notion-app.js";
+import { DS, P, notion, creePage, majPage, lit, option, verifieSchema, occupation, occupationsChambre, prochainNumeroOcc, numeroOccDepuisId, requete } from "../lib/notion-app.js";
 import { envoieNotification, proprietesJournal } from "../lib/notifications.js";
 import { viderCacheParc } from "./recherche.js";
 import * as R from "../../app/regles.js";
@@ -56,7 +56,7 @@ async function senior(p, suivi) {
 }
 
 async function creeOccupation({ seniorId, chambreId, type, entree, fin, couple, devisId, devisAncienId }, suivi) {
-  const numero = await prochainNumeroOcc();
+  let numero = await prochainNumeroOcc();
   const props = {
     "N° OCC": P.titre(numero), SENIORS: P.liens([seniorId]), CHAMBRES: P.liens([chambreId]),
     "Type Séjour": P.choix(await option("OCCUPATIONS", "Type Séjour", type)), "Date Entrée": P.date(entree),
@@ -67,6 +67,9 @@ async function creeOccupation({ seniorId, chambreId, type, entree, fin, couple, 
   // Ancien devis (DEVIS / SIMULATIONS) : relié par la colonne existante « Simulation (devis) », sans toucher à l'ancienne base.
   if (devisAncienId) props["Simulation (devis)"] = P.liens([devisAncienId]);
   const page = await creePage("OCCUPATIONS", props);
+  // Même règle que l'automatisation Notion : le numéro suit l'ID auto. On l'écrit nous-mêmes, la valeur est identique.
+  const definitif = numeroOccDepuisId(lit(page, "ID auto"));
+  if (definitif && definitif !== numero) { await majPage(page.id, { "N° OCC": P.titre(definitif) }); numero = definitif; }
   suivi.cree.push(`occupation ${numero}`);
   suivi.occCreees.push(page.id);
   return { id: page.id, numero, url: page.url };

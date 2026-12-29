@@ -5,7 +5,7 @@ import { cookieSession, configAuth } from "../netlify/lib/session.js";
 import { _remplaceClient, DS, COLONNES } from "../netlify/lib/notion-app.js";
 
 Object.assign(process.env, { AUTH_CLIENT_ID: "app", AUTH_CLIENT_SECRET: "s", SESSION_SECRET: "cle-test", M365_TENANT_ID: "t",
-  M365_CLIENT_ID: "c", M365_CLIENT_SECRET: "s", NOTION_TOKEN: "x", ADMINS: "admin@exemple.fr", AUTH_DOMAINE: "exemple.fr" });
+  M365_CLIENT_ID: "c", M365_CLIENT_SECRET: "s", NOTION_TOKEN: "x", OCC_NUMEROTATION: "max", ADMINS: "admin@exemple.fr", AUTH_DOMAINE: "exemple.fr" });
 const { _stockageMemoire } = await import("../netlify/lib/acces.js");
 _stockageMemoire();
 const { default: saisie } = await import("../netlify/functions/saisie.js");
@@ -140,4 +140,18 @@ test("arrivée depuis un ancien devis : relié par « Simulation (devis) », l'a
   assert.deepEqual(occ.properties["Simulation (devis)"].relation, [{ id: "ancien-1" }]);
   assert.equal(occ.properties["Devis (application)"], undefined);
   assert.ok(!appels.some((a) => a.startsWith("PATCH /v1/pages/ancien-1")));
+});
+
+test("numéro d'occupation : même règle que l'automatisation Notion (ID auto - 14)", async () => {
+  process.env.OCC_DECALAGE = "0"; // le Notion simulé numérote ses pages à partir de 1
+  delete process.env.OCC_NUMEROTATION;
+  try {
+    cree("OCCUPATIONS", { "N° OCC": { title: [{ text: { content: "OCC-0009" } }] }, "Date Entrée": { date: { start: futur(-400) } }, "Date Sortie": { date: { start: futur(-300) } } });
+    const r = await envoie("arrivee", { personnes: [{ nom: "petit", prenom: "anne", genre: "Féminin", niveau: "AIDE 1", chambreId: "p1", sejour: { type: "PERMANENT", entree: futur(5) } }] });
+    assert.equal(r.status, 200);
+    const occ = Object.values(pages).filter((p) => p._base === "OCCUPATIONS").pop();
+    const id = occ.properties["ID auto"].unique_id.number;
+    assert.equal(occ.properties["N° OCC"].title[0].plain_text, "OCC-" + String(id).padStart(4, "0"));
+    assert.notEqual(id, 10); // le numéro provisoire (OCC-0010) a bien été remplacé
+  } finally { delete process.env.OCC_DECALAGE; process.env.OCC_NUMEROTATION = "max"; }
 });

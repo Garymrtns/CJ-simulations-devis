@@ -23,7 +23,13 @@ Contenu : 1 016 lignes créées en 2026 (396 Brouillon, 254 Envoyé, 45 Refusé,
 
 ## Numérotation des occupations
 
-L'Application numérote OCC-(plus grand numéro + 1). Sur les 12 dernières occupations, le N° OCC suit l'ID auto avec un écart constant de 14 (OCC-0282 = ID 296). L'API ne donne pas accès aux automatisations : à vérifier à la main dans OCCUPATIONS (menu ⚡). Si une automatisation remplit déjà le N° OCC, il faut choisir qui numérote, pour éviter deux numéros concurrents.
+Relevé dans Notion le 29/12/2026 (menu Automatisations d'OCCUPATIONS) :
+- automatisation active « Quand ajout de page → N° OCC = "OCC-" + format(ID auto − 14).padStart(4, "0") » ;
+- une seconde automatisation, suspendue et non valide (« créer une page dans une autre base », sans base cible) : sans effet.
+- SENIORS et DEVIS / SIMULATIONS : aucune automatisation.
+
+L'application applique la même règle : elle crée l'occupation avec un numéro provisoire (plus grand + 1), lit l'ID auto renvoyé par Notion et écrit OCC-(ID − 14). L'automatisation écrit la même valeur, quel que soit l'ordre. Le numéro annoncé dans le journal et l'e-mail est donc celui que Notion affiche, même après une occupation supprimée (trou dans la suite, comme OCC-0273).
+Variables : `OCC_DECALAGE` (14 par défaut), `OCC_NUMEROTATION=max` pour garder le numéro provisoire (bac à sable, tests).
 
 ## Changements Notion
 

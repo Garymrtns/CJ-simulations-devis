@@ -155,9 +155,19 @@ export async function occupationsChambre(chambreId) {
   return pages.map(occupation).filter((o) => o.entree);
 }
 
-/** Prochain numéro « OCC-0000 » : le plus grand numéro existant + 1. */
+/** Prochain numéro « OCC-0000 » : le plus grand numéro existant + 1 (numéro provisoire). */
 export async function prochainNumeroOcc() {
   const dernieres = await requete("OCCUPATIONS", undefined, [{ property: "ID auto", direction: "descending" }], 20);
   const n = Math.max(0, ...dernieres.map((p) => Number((lit(p, "N° OCC") || "").replace(/\D/g, "")) || 0));
   return "OCC-" + String(n + 1).padStart(4, "0");
+}
+/**
+ * Numéro définitif, identique à l'automatisation Notion d'OCCUPATIONS (relevée le 29/12/2026) :
+ * "OCC-" + (ID auto - 14) sur 4 chiffres. OCC_DECALAGE change l'écart ; OCC_NUMEROTATION=max garde le numéro provisoire (bac à sable).
+ */
+export function numeroOccDepuisId(idAuto) {
+  if (process.env.OCC_NUMEROTATION === "max" || !Number.isFinite(idAuto)) return null;
+  const decalage = Number(process.env.OCC_DECALAGE ?? 14);
+  const n = idAuto - decalage;
+  return n > 0 ? "OCC-" + String(n).padStart(4, "0") : null;
 }
