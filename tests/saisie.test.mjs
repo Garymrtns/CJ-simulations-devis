@@ -5,7 +5,9 @@ import { cookieSession, configAuth } from "../netlify/lib/session.js";
 import { _remplaceClient, DS, COLONNES } from "../netlify/lib/notion-app.js";
 
 Object.assign(process.env, { AUTH_CLIENT_ID: "app", AUTH_CLIENT_SECRET: "s", SESSION_SECRET: "cle-test", M365_TENANT_ID: "t",
-  M365_CLIENT_ID: "c", M365_CLIENT_SECRET: "s", NOTION_TOKEN: "x" });
+  M365_CLIENT_ID: "c", M365_CLIENT_SECRET: "s", NOTION_TOKEN: "x", ADMINS: "admin@exemple.fr", AUTH_DOMAINE: "exemple.fr" });
+const { _stockageMemoire } = await import("../netlify/lib/acces.js");
+_stockageMemoire();
 const { default: saisie } = await import("../netlify/functions/saisie.js");
 
 const OPTIONS = {
@@ -63,7 +65,7 @@ beforeEach(() => {
   };
 });
 const ck = (email) => cookieSession({ email, nom: "Gary MARTINS" }, configAuth()).split(";")[0];
-const envoie = (module, corps, email = "gary@chezjeannette.fr") => saisie(new Request("https://app.test/api/saisie/" + module, { method: "POST", headers: { cookie: ck(email), "content-type": "application/json" }, body: JSON.stringify(corps) }));
+const envoie = (module, corps, email = "admin@exemple.fr") => saisie(new Request("https://app.test/api/saisie/" + module, { method: "POST", headers: { cookie: ck(email), "content-type": "application/json" }, body: JSON.stringify(corps) }));
 const futur = (j) => { const d = new Date(); d.setDate(d.getDate() + j); return d.toISOString().slice(0, 10); };
 
 test("arrivée : fiche senior, occupation numérotée, journal, e-mail CODIR", async () => {
@@ -94,7 +96,7 @@ test("chambre prise : refus clair, rien n'est écrit", async () => {
 });
 
 test("droits : une commerciale non testeuse ne peut pas enregistrer d'arrivée", async () => {
-  const r = await envoie("arrivee", { personnes: [] }, "josephine@chezjeannette.fr");
+  const r = await envoie("arrivee", { personnes: [] }, "commerciale@exemple.fr");
   assert.equal(r.status, 403);
 });
 
