@@ -1,0 +1,73 @@
+/* L'Application · Chez Jeannette — styles communs à tous les modules (charte 2026, voir docs/CHARTE.md).
+   Le module Devis garde ses propres styles (repris du simulateur), avec les mêmes variables. */
+:root{
+  --indigo:#3C33C3;--indigo-dark:#2B2E71;--plan:#EBEBFA;--papier:#fff;--encre:#2B2E71;
+  --texte2:#46437F;--sourdine:#5B5799;--trait:#DCDAF0;--champ-trait:#8F89C4;--corail:#FF8859;
+  --ok-texte:#1D6064;--ok-fond:#E3F5F6;--modif-texte:#7A2E0E;--modif-fond:#FFEDE4;
+  --alerte:#A8361A;--alerte-texte:#8A2E12;--alerte-fond:#FBE8E1;--rayon:12px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--plan);color:var(--encre);font:15px/1.55 Poppins,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--indigo)}
+.barre{background:#fff;border-bottom:1px solid var(--trait)}
+.barre-in{max-width:1100px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:18px}
+.barre .logo-cj{width:120px;height:auto;display:block}
+.barre nav{display:flex;gap:6px;flex-wrap:wrap}
+.barre nav a{font-size:14px;font-weight:500;color:var(--texte2);text-decoration:none;padding:7px 12px;border-radius:999px}
+.barre nav a:hover{background:var(--plan)}
+.barre .salut{margin-left:auto;font-size:15px;color:var(--texte2);white-space:nowrap}
+.barre .salut b{font-family:"Dancing Script",cursive;font-weight:600;font-size:22px;color:var(--indigo);margin-left:4px}
+main{max-width:1100px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px;font-weight:700}
+h2{font-size:18px;margin:0 0 12px;font-weight:600}
+.sous-titre{color:var(--texte2);margin:0 0 24px}
+.carte{background:#fff;border:1px solid var(--trait);border-radius:var(--rayon);padding:22px;margin-bottom:18px}
+.grille-2{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.champ{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.champ label,.libelle{font-size:14px;font-weight:500;color:var(--encre)}
+.champ .aide-champ{font-size:13px;color:var(--sourdine);margin:0}
+input,select,textarea{font:inherit;font-size:16px;color:var(--encre);background:#fff;border:1px solid var(--champ-trait);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--indigo);outline-offset:1px;border-color:var(--indigo)}
+textarea{min-height:84px;resize:vertical}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix button{font:inherit;font-size:15px;font-weight:500;background:#fff;color:var(--indigo);border:1px solid var(--indigo);border-radius:10px;padding:10px 16px;cursor:pointer;flex:1 1 auto;min-height:44px}
+.choix button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+.bouton{font:inherit;font-weight:600;font-size:15px;border-radius:10px;padding:12px 22px;cursor:pointer;border:1px solid var(--indigo);background:var(--indigo);color:#fff;min-height:46px}
+.bouton:hover{background:var(--indigo-dark)}
+.bouton.second{background:#fff;color:var(--indigo)}
+.bouton.danger{background:var(--alerte);border-color:var(--alerte)}
+.bouton:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.etapes{display:flex;gap:8px;margin:0 0 22px;padding:0;list-style:none;flex-wrap:wrap}
+.etapes li{font-size:13px;font-weight:500;color:var(--sourdine);padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--trait)}
+.etapes li[aria-current="step"]{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+.encadre{border-radius:10px;padding:12px 14px;font-size:14px;margin:10px 0}
+.encadre.ok{background:var(--ok-fond);color:var(--ok-texte)}
+.encadre.info{background:var(--plan);color:var(--texte2)}
+.encadre.attention{background:var(--modif-fond);color:var(--modif-texte)}
+.encadre.erreur{background:var(--alerte-fond);color:var(--alerte-texte)}
+.recap{width:100%;border-collapse:collapse;font-size:14px}
+.recap th,.recap td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--trait);vertical-align:top}
+.recap th{color:var(--sourdine);font-weight:500;width:40%}
+.recap td.change{background:var(--modif-fond);color:var(--modif-texte);font-weight:600}
+.resultats{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--trait);border-radius:10px;max-height:300px;overflow:auto;background:#fff}
+.resultats li button{all:unset;display:block;width:100%;box-sizing:border-box;padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--trait)}
+.resultats li button:hover,.resultats li button:focus{background:var(--plan)}
+.resultats small{display:block;color:var(--sourdine);font-size:13px}
+.pastille-test{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;padding:2px 8px;border-radius:999px;background:var(--modif-fond);color:var(--modif-texte);vertical-align:middle}
+.lien-aide{font-size:14px}
+[hidden]{display:none!important}
+@media (max-width:720px){
+  .grille-2{grid-template-columns:1fr}
+  main{padding:20px 14px 48px}
+  .barre-in{padding:10px 14px}
+  .barre .salut{font-size:13px}.barre .salut b{font-size:19px}
+}
+@media (max-width:430px){
+  .barre .salut{display:none}
+  .barre nav{margin-left:auto}
+  .carte{padding:16px}
+  h1{font-size:22px}
+  .actions .bouton{flex:1 1 100%}
+}

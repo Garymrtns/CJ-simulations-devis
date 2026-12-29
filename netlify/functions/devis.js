@@ -1,3 +1,4 @@
+import { autorise } from "../lib/session.js";
 // netlify/functions/devis.js — V4
 // Reçoit la simulation telle que l'application l'a composée (lignes, mentions),
 // fabrique le PDF recto (simulation) verso (aides), le dépose dans la colonne « DEVIS PDF »
@@ -433,9 +434,8 @@ async function envoieParEmail(d, destinataire, octets, nomFichier, urlNotion) {
 /* -------------------------------------------------------------- la route */
 
 export default async (req) => {
-  if (req.headers.get("x-cle") !== process.env.MOT_DE_PASSE) {
-    return Response.json({ erreur: "Accès refusé" }, { status: 401 });
-  }
+  const acces = autorise(req, "devis");
+  if (!acces.ok) return acces.reponse;
   let brut;
   try { brut = await req.json(); }
   catch { return Response.json({ erreur: "Corps illisible" }, { status: 400 }); }

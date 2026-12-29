@@ -2,8 +2,8 @@
 // publiée est visible au prochain chargement. Le cache ne sert que sans réseau.
 // La grille tarifaire n'est jamais mise en cache ici : elle passe par /api/ et
 // l'application en garde sa propre copie, datée, dans localStorage.
-const CACHE = "cj-application-v1";
-const COQUILLE = ["./", "./index.html", "./manifest.webmanifest", "./logo.jpg", "./logo-cj.png", "./logo-cj-baseline.png",
+const CACHE = "cj-application-v2";
+const COQUILLE = ["./", "./index.html", "./devis.html", "./connexion.html", "./app/commun.css", "./app/commun.js", "./app/illustration-maison.png", "./manifest.webmanifest", "./logo.jpg", "./logo-cj.png", "./logo-cj-baseline.png",
   "./icone-192.png", "./icone-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

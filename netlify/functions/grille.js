@@ -1,3 +1,4 @@
+import { autorise } from "../lib/session.js";
 // netlify/functions/grille.js — V4
 // Lit les bases CHAMBRES et MAISONS dans Notion et renvoie la grille à l'application.
 // Le jeton Notion reste ici, côté serveur. Il n'est jamais envoyé au téléphone.
@@ -104,7 +105,7 @@ async function equipe(){
   } while(curseur);
 
   return membres
-    .map(u => ({ id: u.id, nom: (u.name || "").trim() || (u.person && u.person.email) || "Sans nom" }))
+    .map(u => ({ id: u.id, nom: (u.name || "").trim() || (u.person && u.person.email) || "Sans nom", email: ((u.person && u.person.email) || "").toLowerCase() }))
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 }
 
@@ -178,9 +179,9 @@ async function construis(){
 }
 
 export default async (req) => {
-  if(req.headers.get("x-cle") !== process.env.MOT_DE_PASSE){
-    return Response.json({ erreur: "Accès refusé" }, { status: 401 });
-  }
+  // Grille et équipe : lues par tous les modules, donc ouvertes à toute personne qui a le Devis.
+  const acces = autorise(req, "devis");
+  if(!acces.ok) return acces.reponse;
   try{
     if(!cache || Date.now() - cache.instant > DUREE_CACHE){
       cache = { instant: Date.now(), charge: await construis() };
