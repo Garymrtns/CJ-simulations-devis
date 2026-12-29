@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administration · L'Application · Chez Jeannette</title>
+<meta name="theme-color" content="#3C33C3">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icone-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app/commun.css">
+<style>
+.tableau{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+.tableau th,.tableau td{padding:10px 8px;border-bottom:1px solid var(--trait);text-align:center;vertical-align:middle}
+.tableau th{font-size:12px;font-weight:600;color:var(--sourdine)}
+.tableau th:first-child,.tableau td:first-child{text-align:left}
+.tableau td small{display:block;color:var(--sourdine);font-size:12px}
+.tableau input[type=checkbox]{width:20px;height:20px;accent-color:var(--indigo);cursor:pointer}
+.defile{overflow-x:auto;border:1px solid var(--trait);border-radius:var(--rayon)}
+.enregistre{font-size:12px;color:var(--ok-texte)}
+.ajout{display:flex;gap:10px;flex-wrap:wrap}.ajout input{flex:1 1 260px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Administration</h1>
+  <p class="sous-titre">Choisissez les modules ouverts à chaque personne. Une personne qui se connecte pour la première fois a le module Devis ; un changement vaut dès son prochain écran.</p>
+  <div class="carte">
+    <h2>Préparer l'accès d'une personne</h2>
+    <p class="aide-champ" style="margin-bottom:10px">Avant sa première connexion (par exemple pour un nouveau testeur).</p>
+    <div class="ajout"><input id="nouvel" type="email" placeholder="prenom@chezjeannette.fr" autocomplete="off"><button class="bouton second" id="ajouter">Ajouter</button></div>
+    <p class="encadre" id="msg" hidden></p>
+  </div>
+  <div class="defile"><table class="tableau" id="table"><thead></thead><tbody><tr><td>Chargement…</td></tr></tbody></table></div>
+  <p class="encadre info" style="margin-top:18px">Les administrateurs ont toujours tous les modules (ligne grisée). Pour retirer tout accès, décochez tous les modules ; pour bloquer complètement un compte, passez par l'administrateur Microsoft 365.</p>
+</main>
+<script type="module">
+import { garde, api, esc, $, message } from "/app/commun.js";
+const LIBELLES = { devis: "Devis", prospect: "Prospect chaud", arrivee: "Arrivée", "modifier-arrivee": "Modif. arrivée", transfert: "Transfert", sejour: "Séjour", depart: "Départ", annulation: "Annulation" };
+const moi = await garde(null);
+if (!moi.admin) location.replace("/");
+const fr = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "jamais";
+let DONNEES;
+async function charge() {
+  DONNEES = await api("/api/admin/utilisateurs");
+  const { modules, utilisateurs } = DONNEES;
+  $("table").tHead.innerHTML = `<tr><th>Personne</th>${modules.map((m) => `<th>${esc(LIBELLES[m] || m)}</th>`).join("")}<th></th></tr>`;
+  $("table").tBodies[0].innerHTML = utilisateurs.length ? utilisateurs.map((u, i) => `<tr data-i="${i}" ${u.admin ? 'style="opacity:.6"' : ""}>
+      <td><b>${esc(u.nom || u.email)}</b><small>${esc(u.email)}</small><small>Dernière connexion : ${fr(u.derniereConnexion)}${u.appareils ? " · " + u.appareils + " appareil" + (u.appareils > 1 ? "s" : "") : ""}</small></td>
+      ${modules.map((m) => `<td><input type="checkbox" data-m="${m}" aria-label="${esc(LIBELLES[m])} pour ${esc(u.nom || u.email)}" ${u.admin || (u.modules || []).includes(m) ? "checked" : ""} ${u.admin ? "disabled" : ""}></td>`).join("")}
+      <td><span class="enregistre" data-ok hidden>Enregistré</span></td></tr>`).join("")
+    : `<tr><td colspan="${modules.length + 2}">Personne ne s'est encore connecté.</td></tr>`;
+}
+$("table").addEventListener("change", async (e) => {
+  const box = e.target.closest("input[data-m]"); if (!box) return;
+  const tr = box.closest("tr"), u = DONNEES.utilisateurs[+tr.dataset.i];
+  const modules = [...tr.querySelectorAll("input[data-m]:checked")].map((x) => x.dataset.m);
+  try {
+    await api("/api/admin/utilisateurs", { email: u.email, modules });
+    u.modules = modules;
+    const ok = tr.querySelector("[data-ok]"); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500);
+  } catch (err) { box.checked = !box.checked; message($("msg"), "erreur", err.message); }
+});
+$("ajouter").onclick = async () => {
+  const email = $("nouvel").value.trim().toLowerCase();
+  try { await api("/api/admin/utilisateurs", { email, modules: DONNEES.defaut }); $("nouvel").value = ""; message($("msg"), "ok", email + " ajouté avec le module Devis. Cochez les autres modules dans le tableau."); await charge(); }
+  catch (err) { message($("msg"), "erreur", err.message); }
+};
+await charge();
+</script>
+</body>
+</html>

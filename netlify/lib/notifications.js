@@ -47,7 +47,7 @@ const C = {
  * @type {Record<string, {libelle: string, teinte: string}>}
  */
 export const TYPES = {
-  devis_valide:      { libelle: "Devis validé",              teinte: C.violet },
+  devis_cree:        { libelle: "Devis créé",                teinte: C.violet },
   prospect_cree:     { libelle: "Nouveau prospect chaud",    teinte: C.violet },
   prospect_modifie:  { libelle: "Prospect chaud modifié",    teinte: C.violet },
   arrivee_creee:     { libelle: "Nouvelle arrivée",          teinte: C.violet },
@@ -57,6 +57,7 @@ export const TYPES = {
   depart:            { libelle: "Départ",                    teinte: C.fonce },
   annulation:        { libelle: "Arrivée annulée",           teinte: C.alerteTexte },
   saisie_incomplete: { libelle: "Saisie incomplète",         teinte: C.alerteTexte },
+  connexion:         { libelle: "Nouvelle connexion",        teinte: C.fonce },
 };
 
 /**
@@ -80,6 +81,7 @@ export const TYPES = {
  * @property {string[]} [aSavoir]    points d'attention (court séjour sans date de fin, conjoint concerné…)
  * @property {Lien[]} [liens]
  * @property {string} [numeroSaisie] N° du journal SAISIES COMMERCIALES
+ * @property {string} [pied]         texte du pied de page (défaut : information CODIR)
  */
 
 const echappe = (/** @type {unknown} */ t) =>
@@ -133,7 +135,7 @@ export function construisNotification(s) {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:Poppins,Arial,Helvetica,sans-serif;color:${C.fonce}">
 <tr><td style="padding:18px 24px;border-bottom:3px solid ${C.corail}"><table role="presentation" width="100%"><tr>
 <td><img src="cid:logo-cj" width="88" alt="Chez Jeannette" style="display:block;border:0"></td>
-<td align="right" style="font-size:13px;color:${C.discret}">L’Application<br>Information CODIR</td></tr></table></td></tr>
+<td align="right" style="font-size:13px;color:${C.discret}">L’Application<br>${s.type === "connexion" ? "Sécurité" : "Information CODIR"}</td></tr></table></td></tr>
 <tr><td style="padding:24px">
 <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${type.teinte};color:#FFFFFF;font-size:12px;font-weight:600;letter-spacing:.03em">${echappe(type.libelle)}</span>
 <h1 style="margin:12px 0 6px;font-size:20px;line-height:1.35;color:${C.fonce}">${echappe(s.titre)}</h1>
@@ -141,7 +143,7 @@ export function construisNotification(s) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;border-collapse:collapse;border-top:1px solid ${C.bordure}">${tableau}</table>
 ${aSavoir}${liens}
 </td></tr>
-<tr><td style="padding:16px 24px;background:${C.clair};font-size:12px;line-height:1.5;color:${C.discret}">Message d’information automatique envoyé aux membres du CODIR à chaque saisie dans L’Application. « Répondre » écrit à ${echappe(s.auteur.nom)}. Pour corriger, passez par L’Application ou par Notion.</td></tr>
+<tr><td style="padding:16px 24px;background:${C.clair};font-size:12px;line-height:1.5;color:${C.discret}">${echappe(s.pied || `Message d’information automatique envoyé aux membres du CODIR à chaque saisie dans L’Application. « Répondre » écrit à ${s.auteur.nom}. Pour corriger, passez par L’Application ou par Notion.`)}</td></tr>
 </table></td></tr></table></body></html>`;
 
   const texte = [
@@ -173,10 +175,11 @@ export function configNotifications(env = process.env) {
  * Envoie la notification. Ne lève jamais d'erreur : renvoie {envoye, motif?}
  * pour que l'appelant l'inscrive dans le journal SAISIES COMMERCIALES.
  * @param {Saisie} s
- * @param {{env?: Record<string,string|undefined>, fetchImpl?: typeof fetch}} [options]
+ * @param {{env?: Record<string,string|undefined>, fetchImpl?: typeof fetch, destinataires?: string[]}} [options]
  */
 export async function envoieNotification(s, options = {}) {
   const c = configNotifications(options.env || process.env);
+  if (options.destinataires) c.destinataires = options.destinataires;
   const f = options.fetchImpl || fetch;
   if (!c.active) return { envoye: false, motif: "notifications coupées (NOTIF_ACTIVE=non)" };
   if (!c.tenant || !c.client || !c.secret) return { envoye: false, motif: "Microsoft 365 pas configuré" };

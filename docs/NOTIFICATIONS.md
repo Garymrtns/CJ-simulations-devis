@@ -17,7 +17,7 @@ Les identifiants Microsoft 365 sont ceux du simulateur (`M365_TENANT_ID`, `M365_
 
 ## Types d'e-mails
 
-Devis validé · Nouveau prospect chaud · Prospect chaud modifié · Nouvelle arrivée · Arrivée prévue modifiée · Transfert de chambre · Séjour modifié (prolongation, changement de type, passage en permanent) · Départ · Arrivée annulée · Saisie incomplète (alerte quand Notion a cessé de répondre en cours d'enregistrement).
+Devis créé · Nouveau prospect chaud · Prospect chaud modifié · Nouvelle arrivée · Arrivée prévue modifiée · Transfert de chambre · Séjour modifié (prolongation, changement de type, passage en permanent) · Départ · Arrivée annulée · Saisie incomplète (alerte quand Notion a cessé de répondre en cours d'enregistrement).
 
 Objet : `[CJ] <type> · <personne(s)> · <maison, chambre> · <date ou montant>`, pour trier et rechercher facilement dans Outlook.
 
@@ -33,7 +33,7 @@ Corps : pastille du type, phrase d'une ligne, « Saisi par X, le … · journal 
 
 ## Devis
 
-Module Devis (netlify/functions/devis.js) : après la création de la ligne DEVIS / SIMULATIONS et l'envoi habituel du PDF à la personne « Émis par », un e-mail « Devis validé » part au CODIR. Il est construit à partir du récapitulatif déjà écrit dans Notion (netlify/lib/notif-devis.js), sans donnée nouvelle. Un devis n'écrit pas dans le journal SAISIES COMMERCIALES : sa ligne DEVIS fait foi. Le résultat est renvoyé à l'écran dans `notifCodir`.
+Module Devis (netlify/functions/devis.js) : après la création de la ligne DEVIS / SIMULATIONS et l'envoi habituel du PDF à la personne « Émis par », un e-mail « Devis créé » part au CODIR. Il est construit à partir du récapitulatif déjà écrit dans Notion (netlify/lib/notif-devis.js), sans donnée nouvelle. Un devis n'écrit pas dans le journal SAISIES COMMERCIALES : sa ligne DEVIS fait foi. Le résultat est renvoyé à l'écran dans `notifCodir`.
 
 Le test tests/devis-identique.test.mjs vérifie, à chaque passage, que la ligne Notion, le PDF et l'e-mail à l'émettrice sont identiques à ceux de la production (branche main), et que la seule différence est l'e-mail CODIR.
 

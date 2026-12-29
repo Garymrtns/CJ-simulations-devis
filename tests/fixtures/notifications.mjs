@@ -9,7 +9,7 @@ const josephine = { nom: "Joséphine Cordellier", email: "josephine@chezjeannett
 /** @type {import("../../netlify/lib/notifications.js").Saisie[]} */
 export const EXEMPLES = [
   {
-    type: "devis_valide",
+    type: "devis_cree",
     titre: "Devis pour BASILE Jeanne, Rueil-Malmaison, chambre 2",
     objet: ["BASILE Jeanne", "Rueil-Malmaison, ch. 2", "3 618 €/mois"],
     auteur: josephine, quand: "2027-01-04T09:12:00+01:00", numeroSaisie: "S-0101",
@@ -152,5 +152,15 @@ export const EXEMPLES = [
       "À faire : passer le prospect GARNIER Odette en « Converti » dans Notion, ou relancer la saisie depuis l’application.",
     ],
     liens: [{ libelle: "Occupation OCC-0255", url: N("occ-6") }, { libelle: "Fiche prospect", url: N("prospect-4") }],
+  },
+  {
+    type: "connexion",
+    titre: "Camille Dupont se connecte pour la première fois",
+    objet: ["Camille Dupont", "première connexion"],
+    auteur: { nom: "Camille Dupont", email: "camille.dupont@exemple.fr" }, quand: "2027-01-12T08:47:00+01:00",
+    lignes: [{ champ: "Personne", valeur: "Camille Dupont (camille.dupont@exemple.fr)" }, { champ: "Appareil", valeur: "iPhone, Safari" }, { champ: "Lieu approximatif", valeur: "Rueil-Malmaison, France" }],
+    aSavoir: ["Accès de base : module Devis. Pour ouvrir d'autres modules, passez par l'administration de L'Application."],
+    liens: [{ libelle: "Administration", url: "https://exemple.netlify.app/admin.html" }],
+    pied: "Alerte de sécurité envoyée à l'administrateur de L'Application à chaque première connexion sur un appareil. « Répondre » écrit à la personne connectée.",
   },
 ];

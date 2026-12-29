@@ -4,6 +4,7 @@
   "type": "module",
   "version": "4.0.0",
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "pdf-lib": "^1.17.1"
   },
   "scripts": {

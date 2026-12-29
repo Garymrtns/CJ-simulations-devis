@@ -73,7 +73,7 @@ test("seule différence : un e-mail CODIR en plus, depuis admin@", async () => {
   assert.equal(mails(app).length, 2);
   const codir = mails(app).find((a) => a.url.includes(encodeURIComponent("admin@chezjeannette.fr")));
   const m = JSON.parse(codir.corps).message;
-  assert.match(m.subject, /^\[CJ\] Devis validé · BASILE Jeanne · Rueil-Malmaison, Chambre 2 · 3 618 €\/mois/);
+  assert.match(m.subject, /^\[CJ\] Devis créé · BASILE Jeanne · Rueil-Malmaison, Chambre 2 · 3 618 €\/mois/);
   assert.deepEqual(m.toRecipients.map((x) => x.emailAddress.address), ["gary@chezjeannette.fr", "alexandre@chezjeannette.fr", "josephine@chezjeannette.fr"]);
   assert.equal(m.replyTo[0].emailAddress.address, "josephine@chezjeannette.fr");
   assert.equal(app.reponse.notifCodir.envoye, true);

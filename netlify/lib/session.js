@@ -5,7 +5,7 @@
  * - Connexion par le compte Microsoft 365 de Chez Jeannette (annuaire de l'organisation
  *   uniquement). La session est un cookie signé côté serveur (HMAC), illisible et
  *   inmodifiable par le navigateur.
- * - Droits : chaque module est ouvert « à tous » ou « aux testeurs ». Le serveur
+ * - Droits : modules ouverts personne par personne depuis l'administration. Le serveur
  *   vérifie le droit à CHAQUE appel ; l'écran ne fait que masquer.
  *
  * Variables Netlify :
@@ -13,8 +13,11 @@
  *   M365_TENANT_ID                      annuaire Chez Jeannette (déjà présent)
  *   SESSION_SECRET                      longue valeur aléatoire qui signe les sessions
  *   AUTH_DOMAINE                        domaine e-mail accepté (défaut chezjeannette.fr)
- *   ACCES_TESTEURS                      e-mails des testeurs, séparés par des virgules
- *   MODULES_TOUS                        modules ouverts à toute l'équipe (défaut : devis)
+ *   ADMINS                              e-mails des administrateurs (obligatoire pour l'administration)
+ *   ALERTE_CONNEXION                    destinataires de l'alerte « nouvelle connexion » (défaut : ADMINS)
+ *
+ * Les modules ouverts à chaque personne se règlent dans l'administration de l'application
+ * (registre netlify/lib/acces.js) : Devis pour tous par défaut.
  *
  * Tant que AUTH_CLIENT_ID, AUTH_CLIENT_SECRET et SESSION_SECRET ne sont pas tous
  * renseignés, l'application reste sur le mot de passe d'équipe (MOT_DE_PASSE) et
@@ -23,6 +26,8 @@
  */
 
 import { createHmac, timingSafeEqual, randomBytes, createHash } from "node:crypto";
+import { modulesDe as modulesRegistre, noteConnexion, estAdmin } from "./acces.js";
+import { envoieNotification } from "./notifications.js";
 
 /** Tous les modules, dans l'ordre de l'accueil. */
 export const MODULES = [
@@ -40,6 +45,8 @@ const IDS = MODULES.map((m) => m.id);
 const DUREE_SESSION = 14 * 24 * 3600; // 14 jours : une connexion toutes les deux semaines par appareil
 const COOKIE = "cj_session";
 const COOKIE_AUTH = "cj_auth";
+const COOKIE_APPAREIL = "cj_appareil"; // repère durable de l'appareil, pour l'alerte « nouvelle connexion »
+const DUREE_APPAREIL = 2 * 365 * 24 * 3600;
 
 const liste = (v) => String(v || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
 
@@ -51,17 +58,13 @@ export function configAuth(env = process.env) {
     secret: env.AUTH_CLIENT_SECRET || "",
     cleSession: env.SESSION_SECRET || "",
     domaine: (env.AUTH_DOMAINE || "chezjeannette.fr").toLowerCase(),
-    testeurs: liste(env.ACCES_TESTEURS || "gary@chezjeannette.fr"),
-    modulesTous: liste(env.MODULES_TOUS || "devis").filter((m) => IDS.includes(m)),
+    alerteConnexion: liste(env.ALERTE_CONNEXION || env.ADMINS || ""),
     motDePasse: env.MOT_DE_PASSE || "",
   };
 }
 
-/** Modules ouverts à une personne : tous pour un testeur, ceux « à tous » sinon. */
-export function modulesDe(email, c = configAuth()) {
-  if (c.testeurs.includes(String(email || "").toLowerCase())) return [...IDS];
-  return IDS.filter((m) => c.modulesTous.includes(m));
-}
+/** Modules ouverts à une personne (registre de l'administration). */
+export const modulesDe = (email) => modulesRegistre(email);
 
 /* ------------------------------------------------------------ signature */
 const b64 = (buf) => Buffer.from(buf).toString("base64url");
@@ -96,11 +99,11 @@ const cookie = (nom, valeur, maxAge) =>
   `${nom}=${encodeURIComponent(valeur)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
 /* -------------------------------------------------------------- session */
-/** @returns {{email: string, nom: string, modules: string[]}|null} */
-export function lisSession(req, c = configAuth()) {
+/** @returns {Promise<{email: string, nom: string, modules: string[], admin: boolean}|null>} */
+export async function lisSession(req, c = configAuth()) {
   const s = verifie(litCookie(req, COOKIE), c.cleSession);
   if (!s) return null;
-  return { email: s.email, nom: s.nom, modules: modulesDe(s.email, c) };
+  return { email: s.email, nom: s.nom, modules: await modulesDe(s.email), admin: estAdmin(s.email) };
 }
 
 export function cookieSession(utilisateur, c = configAuth()) {
@@ -111,17 +114,18 @@ export const cookieSortie = () => cookie(COOKIE, "", 0);
 
 /**
  * Contrôle d'accès d'une fonction serveur.
- * @returns {{ok: true, utilisateur: {email: string, nom: string, modules: string[]}|null} | {ok: false, reponse: Response}}
+ * Module « admin » : réservé aux administrateurs.
+ * @returns {Promise<{ok: true, utilisateur: {email: string, nom: string, modules: string[], admin: boolean}|null} | {ok: false, reponse: Response}>}
  */
-export function autorise(req, module, c = configAuth()) {
+export async function autorise(req, module, c = configAuth()) {
   if (!c.active) {
     // Mode transitoire : mot de passe d'équipe, module Devis seulement.
     if (module === "devis" && c.motDePasse && req.headers.get("x-cle") === c.motDePasse) return { ok: true, utilisateur: null };
     return { ok: false, reponse: Response.json({ erreur: "Accès refusé", connexion: "cle" }, { status: 401 }) };
   }
-  const u = lisSession(req, c);
+  const u = await lisSession(req, c);
   if (!u) return { ok: false, reponse: Response.json({ erreur: "Connexion nécessaire", connexion: "m365" }, { status: 401 }) };
-  if (!u.modules.includes(module)) return { ok: false, reponse: Response.json({ erreur: "Ce module n'est pas encore ouvert pour vous." }, { status: 403 }) };
+  if (module === "admin" ? !u.admin : !u.modules.includes(module)) return { ok: false, reponse: Response.json({ erreur: "Ce module n'est pas encore ouvert pour vous." }, { status: 403 }) };
   return { ok: true, utilisateur: u };
 }
 
@@ -173,5 +177,33 @@ export async function finConnexion(req, c = configAuth(), f = fetch) {
   const h = new Headers({ location: tmp.retour || "/" });
   h.append("set-cookie", cookieSession(utilisateur, c));
   h.append("set-cookie", cookie(COOKIE_AUTH, "", 0));
+  // Nouvel appareil (ou autre navigateur, ou cookies effacés) : repère posé et alerte à l'administrateur.
+  const nouvelAppareil = !litCookie(req, COOKIE_APPAREIL);
+  if (nouvelAppareil) h.append("set-cookie", cookie(COOKIE_APPAREIL, b64(randomBytes(12)), DUREE_APPAREIL));
+  let premiere = false;
+  try { ({ premiere } = await noteConnexion(utilisateur, nouvelAppareil)); } catch { /* registre indisponible : la connexion passe quand même */ }
+  if (nouvelAppareil && c.alerteConnexion.length) await alerteConnexion(req, utilisateur, premiere, c);
   return new Response(null, { status: 302, headers: h });
+}
+
+/** Résumé lisible de l'appareil, sans donnée personnelle superflue (pas d'adresse IP). */
+export function appareil(ua = "") {
+  const sys = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "appareil inconnu";
+  const nav = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "navigateur inconnu";
+  return `${sys}, ${nav}`;
+}
+
+async function alerteConnexion(req, u, premiere, c) {
+  let ville = "";
+  try { const g = JSON.parse(Buffer.from(req.headers.get("x-nf-geo") || "", "base64").toString("utf8") || "{}"); ville = [g.city, g.country && g.country.name].filter(Boolean).join(", "); } catch { /* lieu inconnu */ }
+  await envoieNotification({
+    type: "connexion",
+    titre: premiere ? `${u.nom} se connecte pour la première fois` : `${u.nom} se connecte depuis un nouvel appareil`,
+    objet: [u.nom, premiere ? "première connexion" : "nouvel appareil"],
+    auteur: { nom: u.nom, email: u.email }, quand: new Date().toISOString(),
+    lignes: [{ champ: "Personne", valeur: `${u.nom} (${u.email})` }, { champ: "Appareil", valeur: appareil(req.headers.get("user-agent") || "") }, ...(ville ? [{ champ: "Lieu approximatif", valeur: ville }] : [])],
+    aSavoir: premiere ? ["Accès de base : module Devis. Pour ouvrir d'autres modules, passez par l'administration de L'Application."] : ["Si cette connexion vous surprend, prévenez la personne et l'administrateur Microsoft 365."],
+    liens: [{ libelle: "Administration", url: new URL(req.url).origin + "/admin.html" }],
+    pied: "Alerte de sécurité envoyée à l'administrateur de L'Application à chaque première connexion sur un appareil. « Répondre » écrit à la personne connectée.",
+  }, { destinataires: c.alerteConnexion });
 }

@@ -32,7 +32,7 @@ export function barre(moi, moduleId) {
   const module = moi.modules.find((m) => m.id === moduleId);
   h.innerHTML = `<div class="barre-in">
     <a href="/" aria-label="Accueil"><img class="logo-cj" src="/logo-cj.png" alt="Chez Jeannette"></a>
-    <nav aria-label="Navigation">${moduleId ? '<a href="/">Accueil</a>' : ""}<a href="/api/auth/sortie">Se déconnecter</a></nav>
+    <nav aria-label="Navigation">${moduleId || location.pathname !== "/" ? '<a href="/">Accueil</a>' : ""}${moi.admin && location.pathname !== "/admin.html" ? '<a href="/admin.html">Administration</a>' : ""}<a href="/api/auth/sortie">Se déconnecter</a></nav>
     <p class="salut">Bonjour<b>${esc(prenom)} !</b></p></div>`;
   document.body.prepend(h);
   if (module && module.enTest) {

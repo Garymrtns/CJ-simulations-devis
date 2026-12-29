@@ -338,7 +338,7 @@ export default async (req) => {
   const module = new URL(req.url).pathname.split("/").pop();
   if (!PARCOURS[module]) return Response.json({ erreur: "Module inconnu" }, { status: 404 });
   if (req.method !== "POST") return Response.json({ erreur: "Méthode non autorisée" }, { status: 405 });
-  const acces = autorise(req, module);
+  const acces = await autorise(req, module);
   if (!acces.ok) return acces.reponse;
   const auteur = acces.utilisateur ? { nom: acces.utilisateur.nom, email: acces.utilisateur.email } : { nom: "L'Application" };
   let d;

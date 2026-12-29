@@ -434,7 +434,7 @@ async function envoieParEmail(d, destinataire, octets, nomFichier, urlNotion) {
 /* -------------------------------------------------------------- la route */
 
 export default async (req) => {
-  const acces = autorise(req, "devis");
+  const acces = await autorise(req, "devis");
   if (!acces.ok) return acces.reponse;
   let brut;
   try { brut = await req.json(); }

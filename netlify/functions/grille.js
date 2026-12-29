@@ -180,7 +180,7 @@ async function construis(){
 
 export default async (req) => {
   // Grille et équipe : lues par tous les modules, donc ouvertes à toute personne qui a le Devis.
-  const acces = autorise(req, "devis");
+  const acces = await autorise(req, "devis");
   if(!acces.ok) return acces.reponse;
   try{
     if(!cache || Date.now() - cache.instant > DUREE_CACHE){

@@ -50,10 +50,10 @@ const contient = (colonne, q) => ({ property: colonne, title: { contains: q } })
 
 export default async (req) => {
   const c = configAuth();
-  const u = c.active ? lisSession(req, c) : null;
-  // Lecture ouverte à quiconque a au moins un module de saisie (les testeurs aujourd'hui).
+  const u = c.active ? await lisSession(req, c) : null;
+  // Lecture ouverte à quiconque a au moins un module de saisie.
   const module = (u && u.modules.find((m) => m !== "devis")) || "prospect";
-  const acces = autorise(req, module, c);
+  const acces = await autorise(req, module, c);
   if (!acces.ok) return acces.reponse;
   const url = new URL(req.url);
   const type = url.searchParams.get("type");

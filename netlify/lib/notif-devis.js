@@ -26,7 +26,7 @@ export function saisieDepuisDevis(d, auteur, urlNotion, suites) {
   if (suites.email && suites.email.envoye) aSavoir.push(`PDF envoyé à ${auteur.nom || "l'émettrice"}, comme d'habitude.`);
   else if (suites.email && suites.email.motif) aSavoir.push("PDF non envoyé par e-mail à l'émettrice : " + suites.email.motif + ".");
   return {
-    type: "devis_valide",
+    type: "devis_cree",
     titre: `Devis pour ${d.titre}${lieu ? ", " + lieu : ""}`,
     objet: [d.titre, lieu, montant.replace(" /mois", "/mois")].filter(Boolean),
     auteur: { nom: auteur.nom || "Émetteur non renseigné", email: auteur.email || undefined },
