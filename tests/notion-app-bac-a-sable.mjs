@@ -180,7 +180,7 @@ try {
     egal(lit(o, "Date Sortie"), null, "sortie effacée");
   });
 
-  await verifie("Annulation : sortie = entrée, raison notée, devis refusé, rien de supprimé", async () => {
+  await verifie("Annulation : sortie = entrée, raison notée, prospect recyclé, rien de supprimé", async () => {
     const r = await appel("annulation", { occupationId: occId, raison: "Bac à sable", devenirProspect: "À recycler", prospectIds: [prospectId] });
     egal(r.statut, 200, "réponse (" + (r.erreur || "") + ")");
     const o = await page(occId);
