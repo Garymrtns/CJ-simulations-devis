@@ -52,8 +52,10 @@ const liste = (v) => String(v || "").split(",").map((x) => x.trim().toLowerCase(
 export function configAuth(env = process.env) {
   return {
     active: Boolean(env.AUTH_CLIENT_ID && env.AUTH_CLIENT_SECRET && env.SESSION_SECRET && env.M365_TENANT_ID),
-    tenant: env.M365_TENANT_ID || "",
-    clientId: env.AUTH_CLIENT_ID || "",
+    tenant: String(env.M365_TENANT_ID || "").trim(),
+    // Identifiant (GUID) de l'annuaire, si M365_TENANT_ID est écrit sous forme de domaine (ex. chezjeannette.fr).
+    tenantId: String(env.AUTH_TENANT_ID || "").trim().toLowerCase(),
+    clientId: String(env.AUTH_CLIENT_ID || "").trim(),
     secret: env.AUTH_CLIENT_SECRET || "",
     cleSession: env.SESSION_SECRET || "",
     domaine: (env.AUTH_DOMAINE || "chezjeannette.fr").toLowerCase(),
@@ -170,7 +172,15 @@ export async function finConnexion(req, c = configAuth(), f = fetch) {
   let claims;
   try { claims = JSON.parse(Buffer.from(j.id_token.split(".")[1], "base64url").toString("utf8")); } catch { return echec("réponse Microsoft illisible"); }
   const email = String(claims.email || claims.preferred_username || "").toLowerCase();
-  if (claims.tid !== c.tenant || claims.aud !== c.clientId) return echec("compte extérieur à Chez Jeannette");
+  // Contrôles : jeton émis pour notre application (aud), par l'annuaire attendu (tid / iss).
+  // M365_TENANT_ID peut être un GUID ou un nom de domaine ; dans ce second cas, l'annuaire est celui qui a émis
+  // le jeton sur le point d'accès propre au domaine (application à locataire unique), ou AUTH_TENANT_ID s'il est fourni.
+  const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const tid = String(claims.tid || "").toLowerCase();
+  const attendu = GUID.test(c.tenant) ? c.tenant.toLowerCase() : c.tenantId;
+  if (claims.aud !== c.clientId) return echec("jeton émis pour une autre application");
+  if (!GUID.test(tid) || claims.iss !== `https://login.microsoftonline.com/${tid}/v2.0`) return echec("jeton Microsoft non reconnu");
+  if (attendu && tid !== attendu) return echec("compte extérieur à Chez Jeannette");
   if (!email.endsWith("@" + c.domaine)) return echec("seuls les comptes @" + c.domaine + " sont acceptés");
   const utilisateur = { email, nom: String(claims.name || email) };
   const h = new Headers({ location: tmp.retour || "/" });

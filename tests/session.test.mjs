@@ -4,7 +4,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { _stockageMemoire, changeModules } from "../netlify/lib/acces.js";
 
-const ENV = { AUTH_CLIENT_ID: "app", AUTH_CLIENT_SECRET: "s", SESSION_SECRET: "cle-de-test-tres-longue", M365_TENANT_ID: "tenant-cj",
+const ENV = { AUTH_CLIENT_ID: "app", AUTH_CLIENT_SECRET: "s", SESSION_SECRET: "cle-de-test-tres-longue", M365_TENANT_ID: "2a413b2d-0000-4000-8000-000000000001",
   AUTH_DOMAINE: "exemple.fr", ADMINS: "admin@exemple.fr", M365_CLIENT_ID: "c", M365_CLIENT_SECRET: "s" };
 Object.assign(process.env, ENV);
 const { configAuth, modulesDe, autorise, cookieSession, lisSession, finConnexion, debutConnexion, appareil } = await import("../netlify/lib/session.js");
@@ -68,7 +68,7 @@ async function connexion(claims, cookieAppareil = "") {
   const faux = async () => Response.json({ id_token: idToken });
   return finConnexion(req([tmp, cookieAppareil].filter(Boolean).join("; "), `https://app.test/api/auth/retour?code=abc&state=${etat}`, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile Safari/604.1"), c, faux);
 }
-const CLAIMS = { tid: "tenant-cj", aud: "app", email: "Commerciale@exemple.fr", name: "Camille Dupont" };
+const CLAIMS = { tid: "2a413b2d-0000-4000-8000-000000000001", iss: "https://login.microsoftonline.com/2a413b2d-0000-4000-8000-000000000001/v2.0", aud: "app", email: "Commerciale@exemple.fr", name: "Camille Dupont" };
 
 test("première connexion : session, retour à la page demandée, alerte à l'administrateur", async () => {
   const r = await connexion(CLAIMS);
@@ -92,7 +92,8 @@ test("appareil déjà connu : pas d'alerte ; nouvel appareil : alerte « nouvel 
 });
 
 test("connexion refusée : autre annuaire ou autre domaine ; état falsifié", async () => {
-  for (const claims of [{ ...CLAIMS, tid: "autre" }, { ...CLAIMS, email: "x@gmail.com" }]) {
+  const autre = "99999999-0000-4000-8000-000000000009";
+  for (const claims of [{ ...CLAIMS, tid: autre, iss: `https://login.microsoftonline.com/${autre}/v2.0` }, { ...CLAIMS, aud: "autre-app" }, { ...CLAIMS, iss: "https://pirate.test/" }, { ...CLAIMS, email: "x@gmail.com" }]) {
     assert.match((await connexion(claims)).headers.get("location"), /^\/connexion\.html\?erreur=/);
   }
   const debut = debutConnexion(req(null, "https://app.test/api/auth/connexion"), c);
@@ -113,4 +114,18 @@ test("réglages : destinataires des e-mails d'information choisis dans l'adminis
   assert.equal(r.envoye, true);
   assert.deepEqual(mails[0].toRecipients.map((x) => x.emailAddress.address), ["direction@exemple.fr"]);
   assert.ok(!/CODIR/.test(mails[0].body.content));
+});
+
+test("M365_TENANT_ID écrit en nom de domaine : connexion acceptée, AUTH_TENANT_ID contrôle l'annuaire", async () => {
+  const domaine = { ...c, tenant: "chezjeannette.fr", tenantId: "" };
+  const essai = async (cfg, claims) => {
+    const debut = debutConnexion(req(null, "https://app.test/api/auth/connexion"), cfg);
+    const etat = new URL(debut.headers.get("location")).searchParams.get("state");
+    const tmp = valeurCookie(debut.headers.get("set-cookie"));
+    const idToken = "x." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".y";
+    const r = await finConnexion(req(tmp, `https://app.test/api/auth/retour?code=abc&state=${etat}`), cfg, async () => Response.json({ id_token: idToken }));
+    return decodeURIComponent(r.headers.get("location"));
+  };
+  assert.equal(await essai(domaine, CLAIMS), "/");
+  assert.match(await essai({ ...domaine, tenantId: "99999999-0000-4000-8000-000000000009" }, CLAIMS), /compte extérieur/);
 });

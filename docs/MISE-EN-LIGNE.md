@@ -45,7 +45,7 @@ Les nouvelles variables se créent avec une valeur **pour la branche `applicatio
 | NOTIF_EXPEDITEUR | `admin@chezjeannette.fr` | non |
 | NOTION_APP_TOKEN | jeton de l'étape 3 | oui |
 
-M365_TENANT_ID (déjà présente) sert aussi à la connexion : même locataire.
+M365_TENANT_ID (déjà présente) sert aussi à la connexion : même locataire. Elle peut être écrite en nom de domaine ; AUTH_TENANT_ID (branche, non secret) donne alors l'identifiant de l'annuaire `2a413b2d-ed3a-4244-83db-f7662d0ba9ec`, contrôlé à chaque connexion (ajoutée le 29/12/2026).
 Facultatives : MODULES_STABLES (modules sans badge « EN TEST », défaut `devis`), NOTIF_ACTIVE (`non` coupe les e-mails d'information), AUTH_DOMAINE (défaut `chezjeannette.fr`), OCC_DECALAGE (défaut 14).
 
 Après tout changement de variable : Deploys › sélectionner le dernier déploiement de la branche application › Retry deploy (gratuit pour une version de branche). Ne pas utiliser « Trigger deploy » sur la production : 15 crédits.
