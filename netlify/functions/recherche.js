@@ -120,10 +120,10 @@ export default async (req, ctx) => {
       const [seniors, leParc] = await Promise.all([requete("SENIORS", contient("NOM Prénom", q), undefined, 10, ["NOM Prénom", "Niveau AIDE", "Conjoint"]), parc(ctx)]);
       const chambres = new Map(leParc.map((x) => [x.id, x]));
       const res = [];
-      // Séjours de chaque personne trouvée, lus en parallèle et allégés.
-      const parSenior = await Promise.all(seniors.map((s) => requete("OCCUPATIONS", { property: "SENIORS", relation: { contains: s.id } }, undefined, 200, COLONNES_OCC)));
-      for (const [i, s] of seniors.entries()) {
-        const occs = parSenior[i].map(occupation).filter((o) => o.entree && !estAnnulee(o));
+      // Séjours de toutes les personnes trouvées en une seule requête allégée (Notion limite le nombre d'appels par seconde).
+      const toutes = seniors.length ? (await requete("OCCUPATIONS", { or: seniors.map((s) => ({ property: "SENIORS", relation: { contains: s.id } })) }, undefined, 500, COLONNES_OCC)).map(occupation) : [];
+      for (const s of seniors) {
+        const occs = toutes.filter((o) => o.seniors.includes(s.id) && o.entree && !estAnnulee(o));
         const auj = aujourdhui();
         for (const o of occs) {
           const enCours = o.entree <= auj && (!o.sortie || o.sortie > auj);
