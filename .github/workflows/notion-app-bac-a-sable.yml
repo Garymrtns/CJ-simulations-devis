@@ -1,0 +1,16 @@
+name: L'Application contre Notion (bac à sable)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["test/app-bac-a-sable"]
+jobs:
+  bac-a-sable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: node tests/notion-app-bac-a-sable.mjs
+        env:
+          NOTION_TEST_TOKEN: ${{ secrets.NOTION_TEST_TOKEN }}

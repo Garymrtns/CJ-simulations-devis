@@ -12,13 +12,16 @@ const NOTION = "https://api.notion.com/v1";
 const VERSION = "2025-09-03";
 
 /** Bases (data sources) de production. */
+// Chaque identifiant peut être remplacé par une variable NOTION_DS_<BASE> (tests au bac à sable).
+const ds = (cle, defaut) => process.env["NOTION_DS_" + cle] || defaut;
 export const DS = {
-  SENIORS: "31a70343-bf38-80aa-9ea6-000b28ec7e8c",
-  OCCUPATIONS: "31a70343-bf38-8069-98cb-000b8918f2db",
-  CHAMBRES: "31a70343-bf38-80a4-b544-000b590d9dab",
-  PROSPECTS: "42b70343-bf38-8193-855f-000b4b84314d",
-  SAISIES: "42b70343-bf38-815e-9ff1-000be4855ddb",
-  DEVIS: "44570343-bf38-81ee-89ad-000bc4dce927", // base DEVIS de L'Application (29/12/2026)
+  SENIORS: ds("SENIORS", "31a70343-bf38-80aa-9ea6-000b28ec7e8c"),
+  OCCUPATIONS: ds("OCCUPATIONS", "31a70343-bf38-8069-98cb-000b8918f2db"),
+  CHAMBRES: ds("CHAMBRES", "31a70343-bf38-80a4-b544-000b590d9dab"),
+  PROSPECTS: ds("PROSPECTS", "42b70343-bf38-8193-855f-000b4b84314d"),
+  SAISIES: ds("SAISIES", "42b70343-bf38-815e-9ff1-000be4855ddb"),
+  DEVIS: ds("DEVIS", "44570343-bf38-81ee-89ad-000bc4dce927"), // base DEVIS de L'Application (29/12/2026)
+  MAISONS: ds("MAISONS", "1fc70343-bf38-80c7-9835-000b6257ed39"),
 };
 
 /** Colonnes écrites par l'application, contrôlées au démarrage de chaque saisie. */

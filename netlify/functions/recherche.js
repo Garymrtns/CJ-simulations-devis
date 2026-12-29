@@ -5,11 +5,10 @@
 //   /api/recherche?type=devis&q=...
 //   /api/recherche?type=seniors&q=...
 import { autorise, configAuth, lisSession } from "../lib/session.js";
-import { requete, lit, occupation, notion } from "../lib/notion-app.js";
+import { requete, lit, occupation, notion, DS } from "../lib/notion-app.js";
 import { estAnnulee, resumeDispo } from "../../app/regles.js";
 
 const STATUTS_OUVERTS = ["1. RUN", "2. RAMP-UP", "3. PRE-OUVERTURE"];
-const DS_MAISONS = "1fc70343-bf38-80c7-9835-000b6257ed39";
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 let cacheParc = null;
 
@@ -18,7 +17,7 @@ export async function parc() {
   if (cacheParc && Date.now() - cacheParc.t < 60000) return cacheParc.v;
   const [chambres, maisons, occs, prospects] = await Promise.all([
     requete("CHAMBRES", undefined, undefined, 1000),
-    notion(`/data_sources/${DS_MAISONS}/query`, { page_size: 100 }).then((r) => r.results),
+    notion(`/data_sources/${DS.MAISONS}/query`, { page_size: 100 }).then((r) => r.results),
     requete("OCCUPATIONS", { or: [{ property: "Date Sortie", date: { is_empty: true } }, { property: "Date Sortie", date: { on_or_after: aujourdhui() } }] }, undefined, 2000),
     requete("PROSPECTS", { property: "Statut", select: { equals: "Actif" } }, undefined, 500).catch(() => []),
   ]);
