@@ -34,3 +34,9 @@ version 2025-09-03. Si une base est recréée, ils changent.
 ## Après une revalorisation tarifaire
 
 Rien à faire. La grille est relue dans Notion toutes les dix minutes.
+
+## L'Application (branche `application`)
+
+Nouvelle version aux couleurs de la charte 2026, destinée à remplacer ce simulateur en janvier 2027. Phase de bascule : seul le module Devis est ouvert, identique au simulateur en production (vérifié par `tests/devis-identique.test.mjs`), avec en plus l'e-mail d'information CODIR. Documentation : `docs/CHARTE.md`, `docs/NOTIFICATIONS.md`.
+
+Tests : `npm install` puis `node --test tests/*.test.mjs`.

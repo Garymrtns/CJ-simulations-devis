@@ -3,6 +3,8 @@
 // fabrique le PDF recto (simulation) verso (aides), le dépose dans la colonne « DEVIS PDF »
 // et crée la ligne Notion avec un récapitulatif lisible.
 
+import { envoieNotification } from "../lib/notifications.js";
+import { saisieDepuisDevis } from "../lib/notif-devis.js";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { LOGO_PNG_BASE64 } from "../lib/logo.js";
 
@@ -475,19 +477,23 @@ export default async (req) => {
       children: corpsDePage(d)
     });
     // 3. L'e-mail à la personne « Émis par ». Un échec ici ne bloque ni la ligne ni le PDF.
-    let email = null;
+    let email = null, qui = { nom: "", email: null };
+    if (d.commercialId) { try { qui = await adresseNotion(d.commercialId); } catch (e) { qui = { nom: "", email: null }; } }
     if (!d.commercialId) email = { envoye: false, motif: "aucune personne choisie dans « Émis par »" };
     else if (!octets) email = { envoye: false, motif: "pas de PDF à envoyer" };
     else if (!m365Configure()) email = { envoye: false, motif: "envoi par e-mail pas encore configuré" };
     else {
       try {
-        const qui = await adresseNotion(d.commercialId);
         if (!qui.email) email = { envoye: false, motif: "adresse e-mail introuvable dans Notion pour " + (qui.nom || "cette personne") };
         else { await envoieParEmail(d, qui, octets, nomFichier, p.url); email = { envoye: true, a: qui.email }; }
       } catch (e) { email = { envoye: false, motif: e.message }; }
     }
+    // 4. L'e-mail d'information CODIR (L'Application). S'ajoute à l'envoi ci-dessus ;
+    // ne lève jamais d'erreur et ne bloque ni la ligne ni le PDF.
+    const notifCodir = await envoieNotification(
+      saisieDepuisDevis(d, qui, p.url, { pdfOk: Boolean(idFichier), email }));
     return Response.json({
-      url: p.url, id: p.id, fichier: nomFichier, pdf: Boolean(idFichier), email,
+      url: p.url, id: p.id, fichier: nomFichier, pdf: Boolean(idFichier), email, notifCodir,
       pdfBase64: octets ? Buffer.from(octets).toString("base64") : null,
       avertissement: soucisPdf
         ? "Ligne créée, mais le PDF n'a pas pu être joint : " + soucisPdf : null

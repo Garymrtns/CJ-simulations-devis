@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulations de reste à charge — Chez Jeannette</title>
+<title>L'Application · Chez Jeannette</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#3a2dc2">
+<meta name="theme-color" content="#3C33C3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Simulations">
+<meta name="apple-mobile-web-app-title" content="Commercial CJ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --indigo:#3a2dc2;--indigo-dark:#2c2296;--plan:#ecebf1;--papier:#fff;--encre:#15151a;
-  --sourdine:#6b6b76;--trait:#d7d7de;--champ:#fff;--champ-trait:#c9c9d2;--alerte:#a3341f;
+  /* Charte Chez Jeannette 2026 (voir docs/CHARTE.md) */
+  --indigo:#3C33C3;--indigo-dark:#2B2E71;--plan:#EBEBFA;--papier:#fff;--encre:#2B2E71;
+  --sourdine:#5B5799;--trait:#DCDAF0;--champ:#fff;--champ-trait:#8F89C4;--alerte:#A8361A;
+  --corail:#FF8859;--texte2:#46437F;
   --ombre:0 1px 2px rgba(21,21,26,.06),0 8px 28px rgba(21,21,26,.09);
 }
 :root:not([data-theme="light"]){@media (prefers-color-scheme:dark){
@@ -29,13 +31,13 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--plan);color:var(--encre);font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{background:var(--plan);color:var(--encre);font-family:Poppins,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .atelier{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:28px;max-width:1320px;margin:0 auto;padding:28px 24px 64px;align-items:start}
 @media (max-width:940px){.atelier{grid-template-columns:1fr;gap:20px;padding:20px 14px 48px}}
 .saisie{position:sticky;top:28px;max-height:calc(100vh - 56px);overflow-y:auto;padding-right:6px}
 @media (max-width:940px){.saisie{position:static;max-height:none;overflow:visible}}
 .saisie h1{font-size:19px;font-weight:600;margin:0 0 3px}
-.entete-form{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.entete-form{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:12px}
 .logo-form{width:52px;height:52px;border-radius:50%;flex:none}
 button.petit{padding:7px 11px;font-size:13px;white-space:nowrap;flex:none}
 button.confirmer{border-color:var(--alerte);color:var(--alerte)}
@@ -72,7 +74,7 @@ button:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
 button:disabled{opacity:.5;cursor:progress}
 .msg{display:none;margin-top:9px;font-size:12.5px;padding-left:10px;border-left:2px solid var(--alerte);color:var(--alerte)}
 .msg.visible{display:block}
-.msg.vert{color:#1d6b45;border-color:#1d6b45}
+.msg.vert{color:#1D6064;border-color:#1D6064}
 .msg a{color:inherit;font-weight:600}
 .etat{margin-top:16px;font-size:12px;color:var(--sourdine);border-top:1px solid var(--trait);padding-top:11px}
 #resume{margin-top:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;min-height:170px;display:none}
@@ -98,6 +100,7 @@ button:disabled{opacity:.5;cursor:progress}
 .v-acc{font-size:12.5px;font-weight:700;margin:6px 0 8px}
 .verso .avert{font-size:10px;color:#7a7a7a;font-style:italic;line-height:1.45;margin:0}
 @media (max-width:560px){.carte{grid-template-columns:1fr}.v-icone{margin-bottom:8px}}
+.feuille,.verso{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif}
 .feuille{background:var(--papier);color:#111;width:100%;max-width:794px;padding:52px 58px 60px;border-radius:3px;box-shadow:var(--ombre)}
 .feuille .logo{width:86px;height:86px;border-radius:50%;display:block;margin-bottom:26px}
 .bandeau{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-bottom:4px}
@@ -136,6 +139,16 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
   .bandeau{grid-template-columns:1fr;gap:0}
   table.detail th,table.detail td{font-size:12.5px;padding:7px 8px}
 }
+.barre{background:#fff;border-bottom:1px solid var(--trait)}
+.barre-in{max-width:1320px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:18px}
+.barre .logo-cj{width:120px;height:auto;display:block}
+.barre nav{display:flex;gap:6px;margin-left:8px}
+.barre nav a{font-size:14px;font-weight:500;color:var(--texte2);text-decoration:none;padding:7px 12px;border-radius:999px}
+.barre nav a[aria-current="page"]{background:var(--plan);color:var(--indigo);font-weight:600}
+.barre .salut{margin-left:auto;font-size:15px;color:var(--texte2);white-space:nowrap}
+.barre .salut b{font-family:"Dancing Script",cursive;font-weight:600;font-size:22px;color:var(--indigo);margin-left:4px}
+@media (max-width:560px){.barre-in{padding:10px 14px}.barre .salut{font-size:13px}.barre .salut b{font-size:19px}}
+.portail .logo-portail{width:180px;height:auto;display:block;margin:0 auto 18px}
 .portail{position:fixed;inset:0;background:var(--plan);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
 .portail.cache{display:none}
 .portail form{width:100%;max-width:320px}
@@ -189,6 +202,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 <body>
 <div class="portail" id="portail">
   <form id="form-cle">
+    <img class="logo-portail" src="logo-cj-baseline.png" alt="Chez Jeannette, vivre chez soi, ensemble">
     <h2>Accès équipe</h2>
     <p>La grille tarifaire du réseau n'est pas publique.</p>
     <label for="cle">Mot de passe</label>
@@ -198,11 +212,17 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
   </form>
 </div>
 <p class="avis-impression">Pour obtenir le devis en PDF, utilisez le bouton « Valider le devis » : la simulation est enregistrée dans Notion et le PDF est téléchargé.</p>
+<header class="barre">
+  <div class="barre-in">
+    <img class="logo-cj" src="logo-cj.png" alt="Chez Jeannette">
+    <nav id="modules" aria-label="Modules" hidden></nav>
+    <p class="salut" id="salut" hidden>Bonjour<b id="salut-nom"></b></p>
+  </div>
+</header>
 <div class="atelier">
 
 <form class="saisie" id="form" autocomplete="off">
   <div class="entete-form">
-    <img class="logo-form" src="logo.jpg" alt="Chez Jeannette">
     <button type="button" class="secondaire petit" id="nouveau">Nouveau devis</button>
   </div>
   <h1>Simulation de reste à charge</h1>
@@ -1100,6 +1120,25 @@ $("nouveau").addEventListener("click", () => {
   $("prenom1").focus();
 });
 $("creer").addEventListener("click", creerLigne);
+
+/* ---------------------------------------------- coquille de L'Application */
+// Modules affichés. Phase de bascule : le seul module Devis, pour toute l'équipe.
+// Les autres modules s'ajouteront ici, ouverts d'abord aux testeuses (connexion Microsoft 365).
+const MODULES = [{ id: "devis", libelle: "Devis", url: "./" }];
+(function coquille(){
+  const nav = $("modules");
+  if(MODULES.length > 1){
+    nav.innerHTML = MODULES.map(m => `<a href="${m.url}"${m.id === "devis" ? ' aria-current="page"' : ""}>${m.libelle}</a>`).join("");
+    nav.hidden = false;
+  }
+  const salue = () => {
+    const prenom = nomCommercial().trim().split(/\s+/)[0] || "";
+    $("salut-nom").textContent = prenom ? prenom + " !" : "";
+    $("salut").hidden = !prenom;
+  };
+  $("commercial").addEventListener("change", salue);
+  salue();
+})();
 
 if("serviceWorker" in navigator){
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

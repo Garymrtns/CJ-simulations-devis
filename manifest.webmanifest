@@ -1,17 +1,32 @@
 {
-  "name": "Simulations de reste à charge — Chez Jeannette",
-  "short_name": "Simulations",
-  "description": "Génération des simulations de reste à charge à partir de la grille tarifaire du réseau.",
+  "name": "L'Application · Chez Jeannette",
+  "short_name": "Commercial CJ",
+  "description": "Devis et saisies commerciales de Chez Jeannette, enregistrés dans Notion.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#ecebf1",
-  "theme_color": "#3a2dc2",
+  "background_color": "#EBEBFA",
+  "theme_color": "#3C33C3",
   "lang": "fr",
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -31,6 +31,12 @@ Corps : pastille du type, phrase d'une ligne, « Saisi par X, le … · journal 
 - Pas de date de naissance, téléphone, e-mail ou adresse des personnes dans l'e-mail (filtre automatique sur le nom du champ). Les motifs détaillés de départ ou d'annulation restent dans Notion.
 - Vocabulaire : colocataire / habitant, maison (jamais « résident », « établissement »).
 
+## Devis
+
+Module Devis (netlify/functions/devis.js) : après la création de la ligne DEVIS / SIMULATIONS et l'envoi habituel du PDF à la personne « Émis par », un e-mail « Devis validé » part au CODIR. Il est construit à partir du récapitulatif déjà écrit dans Notion (netlify/lib/notif-devis.js), sans donnée nouvelle. Un devis n'écrit pas dans le journal SAISIES COMMERCIALES : sa ligne DEVIS fait foi. Le résultat est renvoyé à l'écran dans `notifCodir`.
+
+Le test tests/devis-identique.test.mjs vérifie, à chaque passage, que la ligne Notion, le PDF et l'e-mail à l'émettrice sont identiques à ceux de la production (branche main), et que la seule différence est l'e-mail CODIR.
+
 ## Intégration
 
 ```js
