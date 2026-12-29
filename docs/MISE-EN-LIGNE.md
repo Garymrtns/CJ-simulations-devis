@@ -11,6 +11,8 @@ Adresse : `https://application--cj-simulations-devis.netlify.app`. Chaque envoi 
 
 ## 2. Microsoft 365 : inscription « L'Application - connexion » (administrateur Entra)
 
+Fait le 29/12/2026 : ID d'application (client) `3379649d-9034-41ee-b23a-2106c56859d9`, annuaire `2a413b2d-ed3a-4244-83db-f7662d0ba9ec`, deux URI de redirection Web (version de branche et adresse après bascule). Reste : le secret client, créé par Gary.
+
 1. entra.microsoft.com › Identité › Applications › Inscriptions d'applications › Nouvelle inscription.
 2. Nom : `L'Application - connexion`. Types de comptes : **comptes de cet annuaire d'organisation uniquement**.
 3. URI de redirection : plateforme **Web**, `https://application--cj-simulations-devis.netlify.app/api/auth/retour`. Ajouter aussi `https://cj-simulations-devis.netlify.app/api/auth/retour` (adresse après la bascule).
