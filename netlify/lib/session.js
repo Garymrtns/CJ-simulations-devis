@@ -14,7 +14,6 @@
  *   SESSION_SECRET                      longue valeur aléatoire qui signe les sessions
  *   AUTH_DOMAINE                        domaine e-mail accepté (défaut chezjeannette.fr)
  *   ADMINS                              e-mails des administrateurs (obligatoire pour l'administration)
- *   ALERTE_CONNEXION                    destinataires de l'alerte « nouvelle connexion » (défaut : ADMINS)
  *
  * Les modules ouverts à chaque personne se règlent dans l'administration de l'application
  * (registre netlify/lib/acces.js) : Devis pour tous par défaut.
@@ -26,7 +25,7 @@
  */
 
 import { createHmac, timingSafeEqual, randomBytes, createHash } from "node:crypto";
-import { modulesDe as modulesRegistre, noteConnexion, estAdmin, reglages } from "./acces.js";
+import { modulesDe as modulesRegistre, noteConnexion, estAdmin } from "./acces.js";
 import { envoieNotification } from "./notifications.js";
 
 /** Tous les modules, dans l'ordre de l'accueil. */
@@ -58,7 +57,7 @@ export function configAuth(env = process.env) {
     secret: env.AUTH_CLIENT_SECRET || "",
     cleSession: env.SESSION_SECRET || "",
     domaine: (env.AUTH_DOMAINE || "chezjeannette.fr").toLowerCase(),
-    alerteConnexion: liste(env.ALERTE_CONNEXION || env.ADMINS || ""),
+    alerteConnexion: liste(env.ADMINS || ""),
     motDePasse: env.MOT_DE_PASSE || "",
   };
 }
@@ -182,12 +181,8 @@ export async function finConnexion(req, c = configAuth(), f = fetch) {
   if (nouvelAppareil) h.append("set-cookie", cookie(COOKIE_APPAREIL, b64(randomBytes(12)), DUREE_APPAREIL));
   let premiere = false;
   try { ({ premiere } = await noteConnexion(utilisateur, nouvelAppareil)); } catch { /* registre indisponible : la connexion passe quand même */ }
-  if (nouvelAppareil) {
-    // Destinataires de l'alerte : liste réglée dans l'administration, sinon ALERTE_CONNEXION / ADMINS.
-    const r = await reglages();
-    const dest = Array.isArray(r.destinatairesConnexion) && r.destinatairesConnexion.length ? r.destinatairesConnexion : c.alerteConnexion;
-    if (dest.length) await alerteConnexion(req, utilisateur, premiere, { ...c, alerteConnexion: dest });
-  }
+  // Alerte à l'administrateur (variable ADMINS) seulement.
+  if (nouvelAppareil && c.alerteConnexion.length) await alerteConnexion(req, utilisateur, premiere, c);
   return new Response(null, { status: 302, headers: h });
 }
 

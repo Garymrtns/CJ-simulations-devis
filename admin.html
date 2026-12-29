@@ -37,18 +37,9 @@
   </div>
   <div class="carte">
     <h2>E-mails d'information</h2>
-    <div class="grille-2">
-      <div>
-        <p class="libelle">À chaque saisie (devis, arrivée, départ…)</p>
-        <ul class="adresses" id="l-info"></ul>
-        <div class="ajout"><input type="email" id="a-info" placeholder="prenom@chezjeannette.fr" autocomplete="off"><button class="bouton second" data-ajout="info">Ajouter</button></div>
-      </div>
-      <div>
-        <p class="libelle">Alerte de connexion (nouvel appareil)</p>
-        <ul class="adresses" id="l-connexion"></ul>
-        <div class="ajout"><input type="email" id="a-connexion" placeholder="prenom@chezjeannette.fr" autocomplete="off"><button class="bouton second" data-ajout="connexion">Ajouter</button></div>
-      </div>
-    </div>
+    <p class="aide-champ" style="margin-bottom:6px">Personnes qui reçoivent un e-mail récapitulatif à chaque saisie (devis, prospect, arrivée, départ…). L'alerte de connexion vous est réservée.</p>
+    <ul class="adresses" id="l-info"></ul>
+    <div class="ajout"><input type="email" id="a-info" placeholder="prenom@chezjeannette.fr" autocomplete="off"><button class="bouton second" data-ajout="info">Ajouter</button></div>
     <p class="aide-champ" id="txt-defaut"></p>
     <p class="encadre" id="msg-reglages" hidden></p>
   </div>
@@ -88,7 +79,7 @@ $("ajouter").onclick = async () => {
   catch (err) { message($("msg"), "erreur", err.message); }
 };
 /* ------------------------------------------------ e-mails d'information */
-const LISTES = { info: "destinatairesInfo", connexion: "destinatairesConnexion" };
+const LISTES = { info: "destinatairesInfo" };
 function dessineListes() {
   const r = DONNEES.reglages || {}, d = DONNEES.parDefaut || {};
   for (const [k, champ] of Object.entries(LISTES)) {
@@ -96,7 +87,7 @@ function dessineListes() {
     $("l-" + k).innerHTML = l.length ? l.map((a) => `<li>${esc(a)}<button data-retire="${k}" data-a="${esc(a)}" aria-label="Retirer ${esc(a)}">Retirer</button></li>`).join("")
       : `<li class="vide">Liste par défaut : ${esc((d[champ] || []).join(", ") || "personne")}</li>`;
   }
-  $("txt-defaut").textContent = "Tant qu'une liste est vide, la liste par défaut s'applique. Retirer la dernière adresse revient à la liste par défaut.";
+  $("txt-defaut").textContent = "Tant que la liste est vide, la liste par défaut s'applique.";
 }
 async function enregistreListe(k, liste) {
   try {

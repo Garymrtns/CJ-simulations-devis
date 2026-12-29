@@ -4,7 +4,6 @@
 import { autorise } from "../lib/session.js";
 import { liste, changeModules, admins, MODULES_IDS, MODULES_DEFAUT, reglages, changeReglages } from "../lib/acces.js";
 import { configNotifications } from "../lib/notifications.js";
-import { configAuth } from "../lib/session.js";
 
 export default async (req) => {
   const acces = await autorise(req, "admin");
@@ -17,7 +16,7 @@ export default async (req) => {
         modules: MODULES_IDS, defaut: MODULES_DEFAUT,
         reglages: await reglages(),
         // Listes utilisées quand rien n'est réglé ici (variables Netlify ou valeurs par défaut).
-        parDefaut: { destinatairesInfo: configNotifications().destinataires, destinatairesConnexion: configAuth().alerteConnexion },
+        parDefaut: { destinatairesInfo: configNotifications().destinataires },
         utilisateurs: fiches.map((f) => ({ ...f, admin: adm.includes(f.email) })),
       }, { headers: { "cache-control": "no-store" } });
     }

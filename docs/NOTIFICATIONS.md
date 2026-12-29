@@ -63,8 +63,6 @@ Le format `saisie` est documenté en tête de `netlify/lib/notifications.js` (ty
 
 ## Destinataires réglés dans l'administration (29/12/2026)
 
-L'administrateur choisit lui-même, dans `/admin.html` › « E-mails d'information » :
-- les destinataires des e-mails d'information envoyés à chaque saisie ;
-- les destinataires de l'alerte « nouvelle connexion ».
+L'administrateur choisit lui-même, dans `/admin.html` › « E-mails d'information », les destinataires des e-mails envoyés à chaque saisie. Ordre de priorité : liste de l'administration, sinon variable Netlify `NOTIF_DESTINATAIRES`, sinon liste par défaut.
 
-Ordre de priorité : liste de l'administration, sinon variable Netlify (`NOTIF_DESTINATAIRES`, `ALERTE_CONNEXION`), sinon liste par défaut. Le pied des e-mails ne mentionne plus le CODIR : « envoyé aux personnes désignées par l'administrateur ».
+L'alerte « nouvelle connexion » va uniquement aux administrateurs (variable `ADMINS`). Le pied des e-mails ne mentionne plus le CODIR : « envoyé aux personnes désignées par l'administrateur ».

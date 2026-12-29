@@ -71,8 +71,8 @@ export async function changeModules(email, modules, par) {
 
 /* ---------------------------------------------------------- réglages */
 // Réglages de l'administration, rangés dans le même registre sous une clé réservée.
-// destinatairesInfo : e-mails d'information envoyés à chaque saisie ;
-// destinatairesConnexion : alerte « nouvelle connexion ». Liste vide ou absente = valeur par défaut.
+// destinatairesInfo : e-mails d'information envoyés à chaque saisie. Liste vide ou absente = valeur par défaut.
+// (L'alerte « nouvelle connexion » va aux administrateurs, variable ADMINS.)
 const CLE_REGLAGES = "_reglages";
 export async function reglages() {
   try { return (await stock().get(CLE_REGLAGES)) || {}; } catch { return {}; }
@@ -80,7 +80,7 @@ export async function reglages() {
 const adresses = (l) => [...new Set((Array.isArray(l) ? l : []).map(cle).filter(Boolean))];
 export async function changeReglages(patch, par) {
   const r = await reglages();
-  for (const k of ["destinatairesInfo", "destinatairesConnexion"]) {
+  for (const k of ["destinatairesInfo"]) {
     if (!(k in patch)) continue;
     const l = adresses(patch[k]);
     const faux = l.find((a) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a));
