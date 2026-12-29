@@ -1,0 +1,158 @@
+// @ts-check
+/**
+ * Accès Notion des modules de L'Application (hors Devis, qui garde son propre code repris
+ * de la production). Règles de docs/compatibilite (claude/compatibilite-notion-application.md) :
+ * - jamais d'archivage ni de suppression ;
+ * - relations lues par l'endpoint de propriété, jamais depuis la fiche (tronquées au-delà de 25) ;
+ * - aucune valeur de liste écrite si elle n'existe pas déjà dans le schéma (l'API la créerait) ;
+ * - relance automatique sur 429 et erreurs 5xx.
+ */
+
+const NOTION = "https://api.notion.com/v1";
+const VERSION = "2025-09-03";
+
+/** Bases (data sources) de production. */
+export const DS = {
+  SENIORS: "31a70343-bf38-80aa-9ea6-000b28ec7e8c",
+  OCCUPATIONS: "31a70343-bf38-8069-98cb-000b8918f2db",
+  CHAMBRES: "31a70343-bf38-80a4-b544-000b590d9dab",
+  PROSPECTS: "42b70343-bf38-8193-855f-000b4b84314d",
+  SAISIES: "42b70343-bf38-815e-9ff1-000be4855ddb",
+  DEVIS: "2ae70343-bf38-802d-9627-000b5df4e3eb",
+};
+
+/** Colonnes écrites par l'application, contrôlées au démarrage de chaque saisie. */
+export const COLONNES = {
+  SENIORS: ["NOM Prénom", "Genre", "Date Naiss.", "Niveau AIDE", "Conjoint"],
+  OCCUPATIONS: ["N° OCC", "SENIORS", "CHAMBRES", "Couple", "Type Séjour", "Date Entrée", "Date Sortie", "Fin immersion / Temp.", "Motif de sortie", "Raisons de sortie", "Simulation (devis)"],
+  PROSPECTS: ["Prospect", "NOM", "Prénom(s)", "Type", "Chambres visées", "Confiance", "Statut", "Déjà suivi", "Commentaire", "Conjoint", "Type de séjour envisagé", "Durée", "Délai annoncé", "Arrivée au plus tard", "Sortie estimée", "Devis", "Prospect existant"],
+  SAISIES: ["Saisie", "Statut saisie", "Message contrôle", "Notification CODIR envoyée", "Motif notification", "Seniors créés ou reliés", "Occupations créées", "Occupations modifiées", "Fiches prospect", "Date d'effet", "Raisons"],
+  DEVIS: ["Statut du devis", "Occupation"],
+};
+
+let jeton = () => process.env.NOTION_APP_TOKEN || process.env.NOTION_TOKEN || "";
+/** Pour les tests : remplace le client HTTP. */
+let client = (url, init) => fetch(url, init);
+export function _remplaceClient(f) { client = f; }
+
+export async function notion(chemin, corps, methode) {
+  for (let essai = 0; ; essai++) {
+    const r = await client(NOTION + chemin, {
+      method: methode || (corps ? "POST" : "GET"),
+      headers: { authorization: "Bearer " + jeton(), "Notion-Version": VERSION, "content-type": "application/json" },
+      body: corps ? JSON.stringify(corps) : undefined,
+    });
+    if ((r.status === 429 || r.status >= 500) && essai < 3) {
+      await new Promise((ok) => setTimeout(ok, (Number(r.headers.get("retry-after")) || 0.6 * (essai + 1)) * 1000));
+      continue;
+    }
+    if (!r.ok) throw new Error("Notion " + r.status + " " + (await r.text()).slice(0, 300));
+    return r.json();
+  }
+}
+
+/* --------------------------------------------------------------- schéma */
+const caches = new Map();
+export async function schema(base) {
+  const c = caches.get(base);
+  if (c && Date.now() - c.t < 10 * 60 * 1000) return c.s;
+  const s = (await notion(`/data_sources/${DS[base]}`)).properties;
+  caches.set(base, { t: Date.now(), s });
+  return s;
+}
+/** Vérifie que les colonnes attendues existent ; lève une erreur lisible sinon. */
+export async function verifieSchema(bases) {
+  const manquantes = [];
+  for (const b of bases) {
+    const s = await schema(b);
+    for (const col of COLONNES[b]) if (!s[col]) manquantes.push(`${b} › ${col}`);
+  }
+  if (manquantes.length) throw new Error("Notion a changé : colonne(s) introuvable(s) " + manquantes.join(", ") + ". Saisie bloquée, prévenez Gary.");
+}
+/** Valeur de liste : refusée si l'option n'existe pas (l'API la créerait sans prévenir). */
+export async function option(base, colonne, valeur) {
+  if (valeur == null || valeur === "") return null;
+  const s = await schema(base);
+  const p = s[colonne];
+  const opts = (p && (p.select || p.status || p.multi_select) || {}).options || [];
+  if (!opts.some((o) => o.name === valeur)) { const e = new Error(`Valeur « ${valeur} » absente de ${base} › ${colonne}.`); e.name = "ValeurInconnue"; throw e; }
+  return { name: valeur };
+}
+
+/* ----------------------------------------------------- écrire des valeurs */
+export const P = {
+  titre: (t) => ({ title: [{ type: "text", text: { content: String(t || "").slice(0, 1900) } }] }),
+  texte: (t) => ({ rich_text: t ? [{ type: "text", text: { content: String(t).slice(0, 1900) } }] : [] }),
+  date: (d) => ({ date: d ? { start: d } : null }),
+  case: (b) => ({ checkbox: Boolean(b) }),
+  liens: (ids) => ({ relation: (ids || []).filter(Boolean).map((id) => ({ id })) }),
+  choix: (o) => ({ select: o }),
+};
+
+export const creePage = (base, properties) => notion("/pages", { parent: { type: "data_source_id", data_source_id: DS[base] }, properties });
+export const majPage = (id, properties) => notion(`/pages/${id}`, { properties }, "PATCH");
+
+/* -------------------------------------------------------- lire des valeurs */
+const textes = (arr) => (arr || []).map((x) => x.plain_text || "").join("");
+export function lit(page, colonne) {
+  const p = page.properties[colonne];
+  if (!p) return null;
+  switch (p.type) {
+    case "title": return textes(p.title);
+    case "rich_text": return textes(p.rich_text);
+    case "date": return p.date ? p.date.start.slice(0, 10) : null;
+    case "select": return p.select ? p.select.name : null;
+    case "status": return p.status ? p.status.name : null;
+    case "checkbox": return p.checkbox;
+    case "relation": return p.relation.map((r) => r.id);
+    case "unique_id": return p.unique_id ? p.unique_id.number : null;
+    case "number": return p.number;
+    case "formula": return p.formula ? p.formula[p.formula.type] : null;
+    default: return null;
+  }
+}
+/** Relation complète, par l'endpoint de propriété (pas de troncature). */
+export async function relation(pageId, colonne, page) {
+  const idProp = page.properties[colonne].id;
+  const ids = [];
+  let curseur;
+  do {
+    const r = await notion(`/pages/${pageId}/properties/${encodeURIComponent(idProp)}` + (curseur ? `?start_cursor=${curseur}` : ""));
+    for (const x of r.results || []) if (x.relation) ids.push(x.relation.id);
+    curseur = r.has_more ? r.next_cursor : null;
+  } while (curseur);
+  return ids;
+}
+
+export async function requete(base, filtre, tri, max = 200) {
+  const lignes = [];
+  let curseur;
+  do {
+    const r = await notion(`/data_sources/${DS[base]}/query`, { filter: filtre, sorts: tri, page_size: 100, start_cursor: curseur });
+    lignes.push(...r.results);
+    curseur = r.has_more && lignes.length < max ? r.next_cursor : null;
+  } while (curseur);
+  return lignes;
+}
+
+/** Occupation au format des règles (app/regles.js). */
+export function occupation(page) {
+  return {
+    id: page.id, url: page.url, numero: lit(page, "N° OCC"),
+    entree: lit(page, "Date Entrée"), sortie: lit(page, "Date Sortie"), fin: lit(page, "Fin immersion / Temp."),
+    type: lit(page, "Type Séjour"), couple: lit(page, "Couple"), raisons: lit(page, "Raisons de sortie"),
+    chambres: lit(page, "CHAMBRES") || [], seniors: lit(page, "SENIORS") || [],
+  };
+}
+/** Toutes les occupations d'une chambre (relation CHAMBRES limitée à une chambre par occupation). */
+export async function occupationsChambre(chambreId) {
+  const pages = await requete("OCCUPATIONS", { property: "CHAMBRES", relation: { contains: chambreId } });
+  return pages.map(occupation).filter((o) => o.entree);
+}
+
+/** Prochain numéro « OCC-0000 » : le plus grand numéro existant + 1. */
+export async function prochainNumeroOcc() {
+  const dernieres = await requete("OCCUPATIONS", undefined, [{ property: "ID auto", direction: "descending" }], 20);
+  const n = Math.max(0, ...dernieres.map((p) => Number((lit(p, "N° OCC") || "").replace(/\D/g, "")) || 0));
+  return "OCC-" + String(n + 1).padStart(4, "0");
+}
