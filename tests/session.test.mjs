@@ -104,3 +104,22 @@ test("connexion refusée : autre annuaire ou autre domaine ; état falsifié", a
 test("résumé d'appareil", () => {
   assert.equal(appareil("Mozilla/5.0 (Windows NT 10.0) AppleWebKit Chrome/131 Safari/537"), "Windows, Chrome");
 });
+
+test("réglages : destinataires de l'alerte de connexion choisis dans l'administration", async () => {
+  const { changeReglages, reglages } = await import("../netlify/lib/acces.js");
+  await changeReglages({ destinatairesConnexion: ["Securite@exemple.fr", "securite@exemple.fr"] }, "admin@exemple.fr");
+  assert.deepEqual((await reglages()).destinatairesConnexion, ["securite@exemple.fr"]);
+  await assert.rejects(changeReglages({ destinatairesInfo: ["pas-une-adresse"] }, "admin@exemple.fr"), /invalide/);
+  await connexion(CLAIMS);
+  assert.deepEqual(mails[0].toRecipients.map((x) => x.emailAddress.address), ["securite@exemple.fr"]);
+});
+
+test("réglages : destinataires des e-mails d'information choisis dans l'administration", async () => {
+  const { changeReglages } = await import("../netlify/lib/acces.js");
+  const { envoieNotification } = await import("../netlify/lib/notifications.js");
+  await changeReglages({ destinatairesInfo: ["direction@exemple.fr"] }, "admin@exemple.fr");
+  const r = await envoieNotification({ type: "depart", titre: "t", objet: ["x"], auteur: { nom: "A" }, quand: new Date().toISOString(), lignes: [] });
+  assert.equal(r.envoye, true);
+  assert.deepEqual(mails[0].toRecipients.map((x) => x.emailAddress.address), ["direction@exemple.fr"]);
+  assert.ok(!/CODIR/.test(mails[0].body.content));
+});

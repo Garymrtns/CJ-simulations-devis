@@ -69,8 +69,31 @@ export async function changeModules(email, modules, par) {
   return f;
 }
 
+/* ---------------------------------------------------------- réglages */
+// Réglages de l'administration, rangés dans le même registre sous une clé réservée.
+// destinatairesInfo : e-mails d'information envoyés à chaque saisie ;
+// destinatairesConnexion : alerte « nouvelle connexion ». Liste vide ou absente = valeur par défaut.
+const CLE_REGLAGES = "_reglages";
+export async function reglages() {
+  try { return (await stock().get(CLE_REGLAGES)) || {}; } catch { return {}; }
+}
+const adresses = (l) => [...new Set((Array.isArray(l) ? l : []).map(cle).filter(Boolean))];
+export async function changeReglages(patch, par) {
+  const r = await reglages();
+  for (const k of ["destinatairesInfo", "destinatairesConnexion"]) {
+    if (!(k in patch)) continue;
+    const l = adresses(patch[k]);
+    const faux = l.find((a) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a));
+    if (faux) throw new Error("Adresse e-mail invalide : " + faux);
+    r[k] = l;
+  }
+  r.modifiePar = par; r.modifieLe = new Date().toISOString();
+  await stock().setJSON(CLE_REGLAGES, r);
+  return r;
+}
+
 export async function liste() {
   const { blobs } = await stock().list();
-  const fiches = await Promise.all(blobs.map((b) => stock().get(b.key)));
+  const fiches = await Promise.all(blobs.filter((b) => !b.key.startsWith("_")).map((b) => stock().get(b.key)));
   return fiches.filter(Boolean).sort((a, b) => String(a.nom || a.email).localeCompare(String(b.nom || b.email), "fr"));
 }

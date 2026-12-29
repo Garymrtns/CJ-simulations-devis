@@ -26,7 +26,7 @@
  */
 
 import { createHmac, timingSafeEqual, randomBytes, createHash } from "node:crypto";
-import { modulesDe as modulesRegistre, noteConnexion, estAdmin } from "./acces.js";
+import { modulesDe as modulesRegistre, noteConnexion, estAdmin, reglages } from "./acces.js";
 import { envoieNotification } from "./notifications.js";
 
 /** Tous les modules, dans l'ordre de l'accueil. */
@@ -182,7 +182,12 @@ export async function finConnexion(req, c = configAuth(), f = fetch) {
   if (nouvelAppareil) h.append("set-cookie", cookie(COOKIE_APPAREIL, b64(randomBytes(12)), DUREE_APPAREIL));
   let premiere = false;
   try { ({ premiere } = await noteConnexion(utilisateur, nouvelAppareil)); } catch { /* registre indisponible : la connexion passe quand même */ }
-  if (nouvelAppareil && c.alerteConnexion.length) await alerteConnexion(req, utilisateur, premiere, c);
+  if (nouvelAppareil) {
+    // Destinataires de l'alerte : liste réglée dans l'administration, sinon ALERTE_CONNEXION / ADMINS.
+    const r = await reglages();
+    const dest = Array.isArray(r.destinatairesConnexion) && r.destinatairesConnexion.length ? r.destinatairesConnexion : c.alerteConnexion;
+    if (dest.length) await alerteConnexion(req, utilisateur, premiere, { ...c, alerteConnexion: dest });
+  }
   return new Response(null, { status: 302, headers: h });
 }
 

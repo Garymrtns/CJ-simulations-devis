@@ -60,3 +60,11 @@ Le format `saisie` est documenté en tête de `netlify/lib/notifications.js` (ty
 ## Tests
 
 `node --test tests/notifications.test.mjs` : construction de chaque type, échappement HTML, filtre des données personnelles, destinataires par défaut, envoi qui ne lève jamais d'erreur, appel Graph (expéditeur, destinataires, réponse, logo intégré).
+
+## Destinataires réglés dans l'administration (29/12/2026)
+
+L'administrateur choisit lui-même, dans `/admin.html` › « E-mails d'information » :
+- les destinataires des e-mails d'information envoyés à chaque saisie ;
+- les destinataires de l'alerte « nouvelle connexion ».
+
+Ordre de priorité : liste de l'administration, sinon variable Netlify (`NOTIF_DESTINATAIRES`, `ALERTE_CONNEXION`), sinon liste par défaut. Le pied des e-mails ne mentionne plus le CODIR : « envoyé aux personnes désignées par l'administrateur ».

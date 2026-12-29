@@ -18,7 +18,11 @@
 .tableau input[type=checkbox]{width:20px;height:20px;accent-color:var(--indigo);cursor:pointer}
 .defile{overflow-x:auto;border:1px solid var(--trait);border-radius:var(--rayon)}
 .enregistre{font-size:12px;color:var(--ok-texte)}
-.ajout{display:flex;gap:10px;flex-wrap:wrap}.ajout input{flex:1 1 260px}
+.ajout{display:flex;gap:10px;flex-wrap:wrap}.ajout input{flex:1 1 200px}
+.adresses{list-style:none;margin:8px 0 10px;padding:0}
+.adresses li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--trait);border-radius:10px;margin-bottom:6px;font-size:14px}
+.adresses li button{all:unset;cursor:pointer;color:var(--alerte);font-size:13px;font-weight:600}
+.adresses li.vide{color:var(--sourdine);border-style:dashed}
 </style>
 </head>
 <body>
@@ -30,6 +34,23 @@
     <p class="aide-champ" style="margin-bottom:10px">Avant sa première connexion (par exemple pour un nouveau testeur).</p>
     <div class="ajout"><input id="nouvel" type="email" placeholder="prenom@chezjeannette.fr" autocomplete="off"><button class="bouton second" id="ajouter">Ajouter</button></div>
     <p class="encadre" id="msg" hidden></p>
+  </div>
+  <div class="carte">
+    <h2>E-mails d'information</h2>
+    <div class="grille-2">
+      <div>
+        <p class="libelle">À chaque saisie (devis, arrivée, départ…)</p>
+        <ul class="adresses" id="l-info"></ul>
+        <div class="ajout"><input type="email" id="a-info" placeholder="prenom@chezjeannette.fr" autocomplete="off"><button class="bouton second" data-ajout="info">Ajouter</button></div>
+      </div>
+      <div>
+        <p class="libelle">Alerte de connexion (nouvel appareil)</p>
+        <ul class="adresses" id="l-connexion"></ul>
+        <div class="ajout"><input type="email" id="a-connexion" placeholder="prenom@chezjeannette.fr" autocomplete="off"><button class="bouton second" data-ajout="connexion">Ajouter</button></div>
+      </div>
+    </div>
+    <p class="aide-champ" id="txt-defaut"></p>
+    <p class="encadre" id="msg-reglages" hidden></p>
   </div>
   <div class="defile"><table class="tableau" id="table"><thead></thead><tbody><tr><td>Chargement…</td></tr></tbody></table></div>
   <p class="encadre info" style="margin-top:18px">Les administrateurs ont toujours tous les modules (ligne grisée). Pour retirer tout accès, décochez tous les modules ; pour bloquer complètement un compte, passez par l'administrateur Microsoft 365.</p>
@@ -66,7 +87,40 @@ $("ajouter").onclick = async () => {
   try { await api("/api/admin/utilisateurs", { email, modules: DONNEES.defaut }); $("nouvel").value = ""; message($("msg"), "ok", email + " ajouté avec le module Devis. Cochez les autres modules dans le tableau."); await charge(); }
   catch (err) { message($("msg"), "erreur", err.message); }
 };
+/* ------------------------------------------------ e-mails d'information */
+const LISTES = { info: "destinatairesInfo", connexion: "destinatairesConnexion" };
+function dessineListes() {
+  const r = DONNEES.reglages || {}, d = DONNEES.parDefaut || {};
+  for (const [k, champ] of Object.entries(LISTES)) {
+    const l = r[champ] || [];
+    $("l-" + k).innerHTML = l.length ? l.map((a) => `<li>${esc(a)}<button data-retire="${k}" data-a="${esc(a)}" aria-label="Retirer ${esc(a)}">Retirer</button></li>`).join("")
+      : `<li class="vide">Liste par défaut : ${esc((d[champ] || []).join(", ") || "personne")}</li>`;
+  }
+  $("txt-defaut").textContent = "Tant qu'une liste est vide, la liste par défaut s'applique. Retirer la dernière adresse revient à la liste par défaut.";
+}
+async function enregistreListe(k, liste) {
+  try {
+    const { reglages } = await api("/api/admin/utilisateurs", { reglages: { [LISTES[k]]: liste } });
+    DONNEES.reglages = reglages; dessineListes();
+    message($("msg-reglages"), "ok", "Destinataires enregistrés.");
+  } catch (err) { message($("msg-reglages"), "erreur", err.message); }
+}
+document.addEventListener("click", (e) => {
+  const aj = e.target.closest("[data-ajout]"), re = e.target.closest("[data-retire]");
+  if (aj) {
+    const k = aj.dataset.ajout, a = $("a-" + k).value.trim().toLowerCase();
+    if (!a) return;
+    const l = [...((DONNEES.reglages || {})[LISTES[k]] || [])];
+    if (!l.includes(a)) l.push(a);
+    $("a-" + k).value = ""; enregistreListe(k, l);
+  }
+  if (re) {
+    const k = re.dataset.retire;
+    enregistreListe(k, ((DONNEES.reglages || {})[LISTES[k]] || []).filter((x) => x !== re.dataset.a));
+  }
+});
 await charge();
+dessineListes();
 </script>
 </body>
 </html>
