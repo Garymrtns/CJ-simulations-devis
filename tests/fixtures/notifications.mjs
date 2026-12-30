@@ -47,7 +47,7 @@ export const EXEMPLES = [
     objet: ["LEROY Monique", "Choisy-le-Roi, ch. 3"],
     auteur: marion, quand: "2027-01-05T16:40:00+01:00", numeroSaisie: "S-0103",
     lignes: [
-      { champ: "Confiance", avant: "Moyen", apres: "Fort" },
+      { champ: "Confiance", avant: "Fort", apres: "Très fort" },
       { champ: "Chambres visées", avant: "CHOIS-03", apres: "CHOIS-03 et CHATO-03" },
       { champ: "Arrivée", avant: "Dans 2 mois, au plus tard le 05/03/2027", apres: "Date précise : 15/02/2027" },
       { champ: "Type de séjour", avant: "Permanent", apres: "Permanent" },

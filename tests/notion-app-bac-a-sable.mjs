@@ -122,7 +122,7 @@ try {
   // 1. Prospect chaud
   let prospectId;
   await verifie("Prospect chaud : fiche créée avec toutes les colonnes", async () => {
-    const r = await appel("prospect", { personnes: [{ nom: "test martin", prenom: "jeanne" }], chambres: [ch["02"].id], confiance: "Fort", typeSejour: "PERMANENT", delai: "Un mois", commentaire: "Bac à sable" });
+    const r = await appel("prospect", { personnes: [{ nom: "test martin", prenom: "jeanne" }], chambres: [ch["02"].id], confiance: "Très fort", typeSejour: "PERMANENT", delai: "Un mois", commentaire: "Bac à sable" });
     egal(r.statut, 200, "réponse (" + (r.erreur || "") + ")");
     const [p] = await suit("PROSPECTS", { property: "Prospect", title: { equals: "TEST MARTIN Jeanne" } });
     prospectId = p.id;

@@ -6,7 +6,9 @@
 export const TYPES_SEJOUR = ["PERMANENT", "TEST CJ", "TEMPO. CONVERTIBLE", "TEMPO. FERME"];
 export const NIVEAUX = ["AIDE 1", "AIDE 2", "AIDE 3"];
 export const MOTIFS_DEPART = ["Retour à Domicile", "EHPAD", "RSS", "Hospitalisation", "Décès", "Autonomie --", "Temporaire"];
-export const CONFIANCE = ["Fort", "Moyen", "Faible"];
+// Prospects chauds : deux niveaux seulement (décision de Gary, 30/12/2026).
+export const CONFIANCE = ["Très fort", "Fort"];
+export const CONFIANCE_AIDE = { "Très fort": "décision prise, organisation de l'arrivée en cours", Fort: "intérêt marqué, évaluation en cours" };
 
 /** Durées types d'un court séjour (mêmes libellés que la base PROSPECTS CHAUDS). */
 export const DUREES = [

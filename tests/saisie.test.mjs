@@ -14,7 +14,7 @@ const OPTIONS = {
   "Type Séjour": ["PERMANENT", "TEST CJ", "TEMPO. CONVERTIBLE", "TEMPO. FERME"], "Niveau AIDE": ["AIDE 1", "AIDE 2", "AIDE 3"], Genre: ["Féminin", "Masculin", "Couple"],
   "Motif de sortie": ["Décès", "EHPAD", "Transfert chambre", "Hospitalisation", "Temporaire", "Retour à Domicile", "RSS", "Autonomie --"],
   Statut: ["Actif", "À recycler", "Converti", "Abandonné"], "Statut saisie": ["À traiter", "Traitée", "Bloquée"], "Statut du devis": ["Brouillon", "Envoyé", "Accepté", "Refusé"],
-  Type: ["Personne", "Couple"], Confiance: ["Fort", "Moyen", "Faible"], "Type de séjour envisagé": ["PERMANENT", "TEST CJ", "TEMPO. CONVERTIBLE", "TEMPO. FERME"],
+  Type: ["Personne", "Couple"], Confiance: ["Très fort", "Fort"], "Type de séjour envisagé": ["PERMANENT", "TEST CJ", "TEMPO. CONVERTIBLE", "TEMPO. FERME"],
   "Délai annoncé": ["Une semaine", "2 semaines", "3 semaines", "Un mois", "2 mois", "Date précise"], "Durée": ["1 semaine (7 jours)", "1 mois"], "Déjà suivi": ["Non", "Oui"],
 };
 let pages, appels, mails, n;

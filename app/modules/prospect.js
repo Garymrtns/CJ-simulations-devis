@@ -15,7 +15,7 @@ const m = page(`
     <div id="autres"></div></div>
   <div class="carte"><h2>Où en est-on ?</h2>
     <div class="champ"><label>Confiance dans la conversion</label><div class="choix" id="confiance"></div>
-      <p class="aide-champ">Fort : la famille a visité et confirmé son intérêt. Moyen : intérêt réel, décision pas prise. Faible : premier contact.</p></div>
+      <p class="aide-champ">Très fort : décision prise, organisation de l'arrivée en cours. Fort : intérêt marqué, évaluation en cours.</p></div>
     <div class="champ"><label>Type de séjour envisagé</label><select id="type"></select></div>
     <div class="grille-2">
       <div class="champ" id="b-delai"><label>Arrivée</label><select id="delai"></select><p class="aide-champ" id="txt-arrivee"></p></div>
