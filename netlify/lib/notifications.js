@@ -58,6 +58,7 @@ export const TYPES = {
   annulation:        { libelle: "Arrivée annulée",           teinte: C.alerteTexte },
   saisie_incomplete: { libelle: "Saisie incomplète",         teinte: C.alerteTexte },
   connexion:         { libelle: "Nouvelle connexion",        teinte: C.fonce },
+  retour:            { libelle: "Retour sur L'Application",  teinte: C.violet },
 };
 
 /**

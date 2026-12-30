@@ -163,4 +163,15 @@ export const EXEMPLES = [
     liens: [{ libelle: "Administration", url: "https://exemple.netlify.app/admin.html" }],
     pied: "Alerte de sécurité envoyée à l'administrateur de L'Application à chaque première connexion sur un appareil. « Répondre » écrit à la personne connectée.",
   },
+  {
+    type: "retour",
+    titre: "Erreur à corriger (bloquant) · Départ",
+    objet: ["Erreur à corriger (bloquant)", "RET-007", "Départ", "Camille Dupont"],
+    auteur: { nom: "Camille Dupont", email: "camille.dupont@exemple.fr" }, quand: "2027-01-12T10:15:00+01:00",
+    lignes: [{ champ: "Numéro", valeur: "RET-007" }, { champ: "Type", valeur: "Erreur à corriger · bloque le travail" }, { champ: "Partie concernée", valeur: "Départ" },
+      { champ: "Envoyé par", valeur: "Camille Dupont (camille.dupont@exemple.fr)" }, { champ: "Retour", valeur: "Je ne retrouve pas TEST MARTIN Paul dans le module Départ alors qu'un transfert est prévu demain." }, { champ: "Page", valeur: "/depart.html" }],
+    aSavoir: ["L'historique et le suivi des retours sont dans L'Application, rubrique « Signaler / proposer »."],
+    liens: [{ libelle: "Voir les retours", url: "https://exemple.netlify.app/retour.html" }],
+    pied: "Retour envoyé depuis L'Application Chez Jeannette. « Répondre » écrit à la personne qui l'a envoyé.",
+  },
 ];

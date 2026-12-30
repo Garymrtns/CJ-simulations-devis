@@ -42,7 +42,6 @@
   </section>
   <div id="rubriques"></div>
   <p style="margin-top:24px"><a class="lien-aide" href="https://www.notion.so/44570343bf388186893fc661f344bbe6" target="_blank" rel="noopener">Guide de L'Application</a></p>
-  <p class="encadre info" id="note-test" hidden>Les modules marqués « EN TEST » ne sont visibles que des testeurs. Ce qui y est enregistré va directement dans Notion : ne saisissez pas la même chose à la main.</p>
 </main>
 <script type="module">
 import { garde, esc, $ } from "/app/commun.js";
@@ -68,10 +67,9 @@ const rubriques = [...new Set(moi.modules.map((m) => m.rubrique))];
 $("rubriques").innerHTML = rubriques.map((r) => `
   <div class="rubrique"><span class="rond" style="background:${r === "Commercial" ? "var(--indigo)" : "var(--corail)"}">${ICONES[r] || ""}</span><h2>${esc(r)}</h2></div>
   <div class="tuiles">${moi.modules.filter((m) => m.rubrique === r).map((m) => `
-    <a class="tuile" href="${m.url}">${esc(m.libelle)}${m.enTest ? ' <span class="pastille-test">EN TEST</span>' : ""}<small>${esc(AIDE[m.id] || "")}</small></a>`).join("")}</div>`).join("");
+    <a class="tuile" href="${m.url}">${esc(m.libelle)}<small>${esc(AIDE[m.id] || "")}</small></a>`).join("")}</div>`).join("");
 if (moi.admin) $("rubriques").insertAdjacentHTML("beforeend", `<div class="rubrique"><span class="rond" style="background:var(--indigo-dark)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span><h2>Administration</h2></div>
   <div class="tuiles"><a class="tuile" href="/admin.html">Accès des utilisateurs<small>Ouvrir ou fermer les modules à chaque personne</small></a></div>`);
-$("note-test").hidden = !moi.modules.some((m) => m.enTest);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>

@@ -8,8 +8,6 @@ import { configAuth, debutConnexion, finConnexion, lisSession, cookieSortie, MOD
 export default async (req) => {
   const c = configAuth();
   const action = new URL(req.url).pathname.split("/").pop();
-  // Modules encore marqués « EN TEST » à l'écran : tous sauf ceux déclarés stables.
-  const stables = String(process.env.MODULES_STABLES || "devis").split(",").map((x) => x.trim());
 
   if (action === "moi") {
     if (!c.active) return Response.json({ mode: "cle", modules: MODULES.filter((m) => m.id === "devis") }, { headers: { "cache-control": "no-store" } });
@@ -17,7 +15,7 @@ export default async (req) => {
     if (!u) return Response.json({ mode: "m365", connecte: false }, { status: 401, headers: { "cache-control": "no-store" } });
     return Response.json({ mode: "m365", connecte: true, email: u.email, nom: u.nom,
       admin: u.admin,
-      modules: MODULES.filter((m) => u.modules.includes(m.id)).map((m) => ({ ...m, enTest: !stables.includes(m.id) })) },
+      modules: MODULES.filter((m) => u.modules.includes(m.id)) },
       { headers: { "cache-control": "no-store" } });
   }
   if (action === "sortie") return new Response(null, { status: 302, headers: { location: "/connexion.html", "set-cookie": cookieSortie() } });

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Signaler / proposer · L'Application · Chez Jeannette</title>
+<meta name="theme-color" content="#3C33C3">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icone-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app/commun.css">
+<style>
+textarea{width:100%;min-height:140px;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--trait);border-radius:10px;box-sizing:border-box;resize:vertical}
+.retours{list-style:none;margin:0;padding:0}
+.retours li{border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.retours .tete{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--sourdine)}
+.retours .tete b{color:var(--texte, #1f1d4d);font-size:14px}
+.retours .texte{white-space:pre-wrap;font-size:14px;margin:8px 0 0}
+.retours .reponse{font-size:13px;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--fond-doux, #f1f0fb)}
+.etiquette{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:#eceafd;color:var(--indigo)}
+.etiquette.Fait{background:#e3f4ea;color:#1d6b3a}.etiquette.Écarté{background:#eee;color:#666}.etiquette.En{background:#fff1dc;color:#8a5a00}
+.etiquette.bloquant{background:#fbe8e1;color:#8a2e12}
+.suivi{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.suivi select,.suivi input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--trait);border-radius:8px}
+.suivi input{flex:1 1 220px}
+.filtres{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filtres select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--trait);border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Signaler / proposer</h1>
+  <p class="sous-titre">Une erreur, une idée d'amélioration, une question sur L'Application : écrivez-la ici, elle est transmise tout de suite à l'administrateur.</p>
+  <div class="carte">
+    <div class="champ"><label>De quoi s'agit-il ?</label><div class="choix" id="type"></div></div>
+    <div class="champ" id="b-bloquant" hidden><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="bloquant" style="width:auto"> Cela m'empêche de travailler</label></div>
+    <div class="champ"><label for="zone">Partie concernée</label><select id="zone"></select></div>
+    <div class="champ"><label for="texte">Votre message</label>
+      <p class="aide-champ" id="aide-texte">Décrivez ce que vous faisiez et ce qui s'est passé.</p>
+      <textarea id="texte" maxlength="4000"></textarea></div>
+    <p class="encadre" id="msg" hidden></p>
+    <button class="bouton" id="envoyer">Envoyer</button>
+  </div>
+  <div class="carte">
+    <h2 id="titre-liste">Mes retours</h2>
+    <div class="filtres" id="filtres" hidden><select id="f-statut"><option value="">Tous les statuts</option></select><select id="f-type"><option value="">Tous les types</option></select></div>
+    <ul class="retours" id="liste"></ul>
+  </div>
+</main>
+<script type="module">
+import { garde, api, esc, $, message, choix, affiche } from "/app/commun.js";
+await garde(null);
+const AIDES = { "Erreur à corriger": "Décrivez ce que vous faisiez et ce qui s'est passé (le nom de la personne ou de la chambre aide à retrouver le cas).",
+  "Amélioration": "Décrivez ce qui vous ferait gagner du temps ou éviterait une erreur.", "Question": "Posez votre question : la réponse vous sera apportée directement." };
+let type = "", D = null;
+const fr = (iso) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+// Page d'où l'on vient (si on arrive par le menu), pour situer le retour.
+const origine = document.referrer && new URL(document.referrer).origin === location.origin ? new URL(document.referrer).pathname : "";
+const ZONE_PAGE = { "/": "Accueil", "/devis.html": "Devis", "/prospect.html": "Prospect chaud", "/arrivee.html": "Arrivée", "/modifier-arrivee.html": "Modifier une arrivée",
+  "/transfert.html": "Transfert", "/sejour.html": "Séjour / prolongation", "/depart.html": "Départ", "/annulation.html": "Annulation", "/admin.html": "Administration" };
+
+async function charge() {
+  D = await api("/api/retours");
+  choix($("type"), D.types.map((t) => [t, t]), type, (v) => { type = v; affiche($("b-bloquant"), v === "Erreur à corriger"); $("aide-texte").textContent = AIDES[v] || ""; });
+  if (!$("zone").options.length) {
+    $("zone").innerHTML = '<option value="">Choisir</option>' + D.zones.map((z) => `<option>${esc(z)}</option>`).join("");
+    if (ZONE_PAGE[origine]) $("zone").value = ZONE_PAGE[origine];
+  }
+  if (D.admin) {
+    $("titre-liste").textContent = "Tous les retours reçus";
+    affiche($("filtres"), true);
+    if ($("f-statut").options.length === 1) {
+      $("f-statut").insertAdjacentHTML("beforeend", D.statuts.map((s) => `<option>${esc(s)}</option>`).join(""));
+      $("f-type").insertAdjacentHTML("beforeend", D.types.map((s) => `<option>${esc(s)}</option>`).join(""));
+    }
+  }
+  dessine();
+}
+function dessine() {
+  const fs = $("f-statut").value, ft = $("f-type").value;
+  const l = D.retours.filter((r) => (!fs || r.statut === fs) && (!ft || r.type === ft));
+  $("liste").innerHTML = l.length ? l.map((r) => `<li data-n="${esc(r.numero)}">
+      <div class="tete"><b>${esc(r.numero)}</b><span class="etiquette ${esc(r.statut.split(" ")[0])}">${esc(r.statut)}</span>${r.bloquant ? '<span class="etiquette bloquant">Bloquant</span>' : ""}
+        <span>${esc(r.type)} · ${esc(r.zone)}</span><span>${fr(r.cree)}</span>${D.admin ? `<span>${esc(r.auteur.nom || r.auteur.email)}</span>` : ""}
+        ${D.admin && r.email && !r.email.envoye ? `<span style="color:var(--alerte)">E-mail non parti : ${esc(r.email.motif || "")}</span>` : ""}</div>
+      <p class="texte">${esc(r.texte)}</p>
+      ${r.reponse ? `<p class="reponse"><b>Réponse :</b> ${esc(r.reponse)}</p>` : ""}
+      ${D.admin ? `<div class="suivi"><select data-statut>${D.statuts.map((s) => `<option ${s === r.statut ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+        <input data-reponse placeholder="Réponse visible par la personne (facultatif)" value="${esc(r.reponse || "")}"><button class="bouton second" data-maj>Enregistrer</button><span class="enregistre" data-ok hidden>Enregistré</span></div>` : ""}
+    </li>`).join("") : `<li style="color:var(--sourdine)">${D.admin ? "Aucun retour pour ces critères." : "Vous n'avez encore envoyé aucun retour."}</li>`;
+}
+$("f-statut").onchange = dessine; $("f-type").onchange = dessine;
+$("liste").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-maj]"); if (!b) return;
+  const li = b.closest("li"), numero = li.dataset.n;
+  try {
+    const { retour } = await api("/api/retours", { numero, statut: li.querySelector("[data-statut]").value, reponse: li.querySelector("[data-reponse]").value });
+    D.retours = D.retours.map((r) => (r.numero === numero ? retour : r));
+    dessine();
+    const ok = $("liste").querySelector(`li[data-n="${numero}"] [data-ok]`); if (ok) { ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); }
+  } catch (err) { message($("msg"), "erreur", err.message); }
+});
+$("envoyer").onclick = async () => {
+  const corps = { type, zone: $("zone").value, texte: $("texte").value, bloquant: $("bloquant").checked, page: origine, appareil: navigator.userAgent };
+  const manque = [...(type ? [] : ["Choisissez le type de retour."]), ...(corps.zone ? [] : ["Choisissez la partie concernée."]), ...(corps.texte.trim().length >= 10 ? [] : ["Écrivez votre message (quelques mots au moins)."])];
+  if (manque.length) return message($("msg"), "erreur", manque.join(" "));
+  $("envoyer").disabled = true;
+  try {
+    const { retour } = await api("/api/retours", corps);
+    message($("msg"), "ok", `Merci, retour ${retour.numero} enregistré.` + (retour.email && retour.email.envoye ? " Il a été transmis par e-mail à l'administrateur." : " L'e-mail n'est pas parti, mais le retour est bien enregistré et visible par l'administrateur."));
+    $("texte").value = ""; $("bloquant").checked = false; type = "";
+    window.__saisieEnCours = false;
+    await charge();
+  } catch (err) { message($("msg"), "erreur", err.message); }
+  finally { $("envoyer").disabled = false; }
+};
+await charge();
+</script>
+</body>
+</html>

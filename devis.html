@@ -1161,6 +1161,7 @@ async function session(){
     const nav = $("modules");
     nav.innerHTML = (MOI.modules.length > 1 || MOI.admin ? '<a href="/">Accueil</a>' : "")
       + '<a href="https://www.notion.so/44570343bf38819a897adac1ac1d6507" target="_blank" rel="noopener">Aide</a>'
+      + '<a href="/retour.html">Signaler / proposer</a>'
       + '<a href="/api/auth/sortie">Se déconnecter</a>';
     nav.hidden = false;
     const mb = $("menu-bouton"), barreEl = document.querySelector(".barre");
