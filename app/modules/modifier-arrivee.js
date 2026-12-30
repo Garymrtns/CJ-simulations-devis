@@ -10,7 +10,7 @@ moduleSejour({
     <p class="encadre" id="dispo" hidden></p>`,
   async init(etat) {
     const o = etat.occ;
-    CH = await selecteurChambre($("ch"), { onChange: () => montre(etat) });
+    CH = await selecteurChambre($("ch"), { onChange: () => montre(etat), ignorer: etat.occ.id });
     if (o.chambres[0]) CH.fixe(o.chambres[0]);
     S = blocSejour($("sej"), { titre: "Séjour prévu", onChange: () => montre(etat) });
     S.remplit({ type: o.type, entree: o.entree, fin: o.fin || o.sortie || undefined });

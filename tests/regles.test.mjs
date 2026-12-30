@@ -14,7 +14,7 @@ test("disponibilité : occupation exclue et annulée ignorées", () => {
   assert.equal(R.disponibilite(occs, { entree: "2027-01-05", sortie: null }, { exclure: ["a"] }).libre, true);
 });
 test("durées, délais, prolongations", () => {
-  assert.equal(R.finSejour("2027-01-31", "1 mois"), "2027-03-03"); // JS : 31 janvier + 1 mois = 3 mars (documenté)
+  assert.equal(R.finSejour("2027-01-31", "1 mois"), "2027-02-28"); // fin de mois : 31 janvier + 1 mois = 28 février
   assert.equal(R.finSejour("2027-01-04", "2 semaines (14 jours)"), "2027-01-18");
   assert.equal(R.arriveeAuPlusTard("2027-01-04", "Un mois"), "2027-02-04");
   assert.equal(R.arriveeAuPlusTard("2027-01-04", "Date précise"), null);
@@ -31,4 +31,12 @@ test("contrôles de saisie et nom de fiche", () => {
   assert.equal(R.controleSejour({ type: "TEST CJ", entree: "2027-01-04" }).length, 1);
   assert.equal(R.controlePersonne({ nom: "X" }).length, 1);
   assert.deepEqual(R.controlePersonne({ seniorId: "s1" }), []);
+});
+
+test("un mois s'arrête au dernier jour du mois visé (test réel du 30/12/2026)", () => {
+  assert.equal(R.prolonge("2027-03-31", "+1 mois"), "2027-04-30");
+  assert.equal(R.arriveeAuPlusTard("2026-12-30", "2 mois"), "2027-02-28");
+  assert.equal(R.decale("2028-01-31", 0, 1), "2028-02-29");
+  assert.equal(R.decale("2027-01-15", 0, 1), "2027-02-15");
+  assert.equal(R.decale("2027-01-31", 7, 0), "2027-02-07");
 });

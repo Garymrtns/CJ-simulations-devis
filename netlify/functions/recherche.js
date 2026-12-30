@@ -125,10 +125,18 @@ export default async (req, ctx) => {
       for (const s of seniors) {
         const occs = toutes.filter((o) => o.seniors.includes(s.id) && o.entree && !estAnnulee(o));
         const auj = aujourdhui();
-        for (const o of occs) {
-          const enCours = o.entree <= auj && (!o.sortie || o.sortie > auj);
-          const prevue = o.entree > auj;
-          if ((quand === "en-cours" && !enCours) || (quand === "prevues" && !prevue) || (quand === "actives" && !enCours && !prevue)) continue;
+        // Un séjour clos par un transfert déjà enregistré est remplacé par le séjour qui lui succède (même personne, entrée = date du transfert) :
+        // c'est sur ce séjour-là qu'on enregistre un départ, un nouveau transfert ou une prolongation.
+        const suivant = (o) => /^Transfert/.test(o.raisons || "") && o.sortie ? occs.find((x) => x.id !== o.id && x.entree === o.sortie) : null;
+        const vus = new Set();
+        for (const brut of occs) {
+          const succ = suivant(brut);
+          const o = succ || brut;
+          const enCours = (brut.entree <= auj && (!brut.sortie || brut.sortie > auj)) || (succ && o.entree <= auj && (!o.sortie || o.sortie > auj));
+          const prevue = o.entree > auj && !succ;
+          if ((quand === "en-cours" && !enCours) || (quand === "prevues" && !prevue) || (quand === "actives" && !enCours && !(o.entree > auj))) continue;
+          if (vus.has(o.id)) continue;
+          vus.add(o.id);
           const ch = chambres.get(o.chambres[0]);
           res.push({ ...o, senior: { id: s.id, nom: lit(s, "NOM Prénom"), niveau: lit(s, "Niveau AIDE"), conjoint: (lit(s, "Conjoint") || [])[0] || null },
             chambre: ch ? { id: ch.id, ident: ch.ident, numero: ch.numero, maison: ch.maison } : null,
@@ -141,7 +149,11 @@ export default async (req, ctx) => {
 
     if (type === "prospects") {
       const pages = await requete("PROSPECTS", { and: [contient("Prospect", q), { property: "Statut", select: { equals: "Actif" } }] }, undefined, 15);
+      // Niveau d'aide du devis relié (le prospect n'en a pas) : il pré-remplit l'arrivée.
+      const niveaux = new Map(await Promise.all([...new Set(pages.map((p) => (lit(p, "Devis") || [])[0]).filter(Boolean))]
+        .map(async (id) => { try { return [id, lit(await notion(`/pages/${id}`), "Niveau d'aide")]; } catch { return [id, null]; } })));
       return Response.json({ resultats: pages.map((p) => ({
+        niveauDevis: niveaux.get((lit(p, "Devis") || [])[0]) || null,
         id: p.id, url: p.url, titre: lit(p, "Prospect"), nom: lit(p, "NOM"), prenom: lit(p, "Prénom(s)"),
         chambres: lit(p, "Chambres visées") || [], confiance: lit(p, "Confiance"), typeSejour: lit(p, "Type de séjour envisagé"),
         delai: lit(p, "Délai annoncé"), arrivee: lit(p, "Arrivée au plus tard"), duree: lit(p, "Durée"), sortie: lit(p, "Sortie estimée"),

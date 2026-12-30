@@ -11,7 +11,9 @@ moduleSejour({
       <div class="champ"><label>Raison</label><div class="choix" id="raison"></div></div><div class="champ" id="b-prec" hidden><label>Précision</label><input id="prec"></div></div>
     <p class="encadre" id="dispo" hidden></p>`,
   async init(etat) {
-    CH = await selecteurChambre($("ch"), { exclure: etat.occ.chambres[0], etiquette: "Nouvelle chambre", onChange: () => montre(etat) });
+    // La plupart des transferts se font dans la même maison : elle est présélectionnée (modifiable).
+    const actuelle = chambreParId(etat.occ.chambres[0]);
+    CH = await selecteurChambre($("ch"), { exclure: etat.occ.chambres[0], etiquette: "Nouvelle chambre", maison: actuelle ? actuelle.maison : null, onChange: () => montre(etat) });
     choix($("raison"), RAISONS.map((x) => [x, x]), "", (v) => { raison = v; affiche($("b-prec"), !(v !== "Autre")); });
     $("date").oninput = () => montre(etat);
   },

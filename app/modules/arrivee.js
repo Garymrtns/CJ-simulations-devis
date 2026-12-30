@@ -48,7 +48,7 @@ $("q").addEventListener("input", () => {
     $("res").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; affiche($("res"), false); (type === "devis" ? depuisDevis : depuisProspect)(resultats[+b.dataset.i]); };
   }, 250);
 });
-const decoupe = (titre) => { const [nom, ...p] = (titre || "").split(" "); return { nom, prenom: p.join(" ") }; };
+const decoupe = (titre) => personnesDuTitre(titre)[0];
 
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 async function choisitConfig(v) {
@@ -59,7 +59,7 @@ async function choisitConfig(v) {
 async function depuisProspect(p) {
   if (etat.devis || etat.prospects.length) return nouvelleFiche({ origine: "prospect", element: p }); // aucun reste de la reprise précédente
   etat.prospects = [p.id];
-  P1.remplit(p.nom ? { nom: p.nom, prenom: p.prenom } : decoupe(p.titre));
+  P1.remplit({ ...(p.nom ? { nom: p.nom, prenom: p.prenom } : decoupe(p.titre)), ...(p.niveauDevis ? { niveau: p.niveauDevis } : {}) });
   let msg = `Prospect repris : <b>${esc(p.titre)}</b>. Il passera en « Converti ».`;
   if (p.chambres.length === 1) ch1.fixe(p.chambres[0]);
   if (p.chambres.length > 1) msg += "<br>⚠ Deux chambres étaient visées : choisissez celle de l'arrivée.";
@@ -115,7 +115,10 @@ finalisation($("fin"), "arrivee", () => {
   ];
   const sej = { type: s.type, entree: s.entree, fin: R.estCourt(s.type) ? s.fin : null };
   const personnes = [{ ...p1, chambreId: c1, sejour: sej }, ...(p2 ? [{ ...p2, chambreId: c2, sejour: sej }] : [])];
-  const alertes = personnes.some((p) => !p.naissance) ? ["Date de naissance non renseignée : à compléter ensuite dans Notion."] : [];
+  const alertes = [
+    ...(R.estDate(s.entree) && s.entree < new Date().toISOString().slice(0, 10) ? [`Date d'entrée passée (${dateFr(s.entree)}) : entrée enregistrée après coup. Vérifiez la date avant d'enregistrer.`] : []),
+    ...(personnes.some((p) => !p.naissance) ? ["Date de naissance non renseignée : à compléter ensuite dans Notion."] : []),
+  ];
   return {
     erreurs, alertes,
     lignes: [["Personne(s)", personnes.map((p) => R.nomFiche(p.nom, p.prenom)).join(" et ")], ...(etat.config === "2d" && p2

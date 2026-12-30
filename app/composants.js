@@ -16,26 +16,30 @@ export const chambreParId = (id) => (PARC || []).find((c) => c.id === id);
 export const libelleChambre = (c) => (c ? `${c.maison}, ${c.numero} (${c.ident})` : "—");
 
 /** Choix maison puis chambre, avec la disponibilité affichée. Renvoie { valeur(), fixe(id) }. */
-export async function selecteurChambre(el, { onChange = () => {}, exclure = null, etiquette = "Chambre" } = {}) {
+export async function selecteurChambre(el, { onChange = () => {}, exclure = null, etiquette = "Chambre", maison = null, ignorer = null } = {}) {
   const liste = await parc();
   const maisons = [...new Set(liste.map((c) => c.maison))];
   el.innerHTML = `<div class="grille-2"><div class="champ"><label>Maison</label><select data-r="maison">${opt(maisons.map((m) => [m, m]), "")}</select></div>
     <div class="champ"><label>${esc(etiquette)}</label><select data-r="chambre" disabled><option value="">Choisir d'abord la maison</option></select></div></div>
     <p class="encadre info" data-r="dispo" hidden></p>`;
   const sm = el.querySelector('[data-r="maison"]'), sc = el.querySelector('[data-r="chambre"]'), info = el.querySelector('[data-r="dispo"]');
+  // ignorer : le séjour qu'on est en train de modifier ne doit pas rendre sa propre chambre « réservée ».
+  const occs = (c) => (ignorer ? c.occupations.filter((o) => o.id !== ignorer) : c.occupations);
+  const dispo = (c) => (ignorer && c.occupations.some((o) => o.id === ignorer) ? R.resumeDispo(occs(c), AUJ) : c.dispo);
   const remplit = () => {
     const ch = liste.filter((c) => c.maison === sm.value && c.id !== exclure);
-    sc.innerHTML = opt(ch.map((c) => [c.id, `${c.numero} — ${c.dispo}`]), "", "Choisir la chambre");
+    sc.innerHTML = opt(ch.map((c) => [c.id, `${c.numero} — ${dispo(c)}`]), "", "Choisir la chambre");
     sc.disabled = !sm.value;
   };
   const montre = () => {
     const c = chambreParId(sc.value);
     affiche(info, !!c);
-    if (c) info.innerHTML = `<b>Disponibilité de ${esc(c.numero)}</b> : ${esc(c.dispo)}.` + (c.occupations.length ? "<br>" + c.occupations.map((o) => `Séjour ${esc(o.numero || "")} du ${dateFr(o.entree)}${o.sortie ? " au " + dateFr(o.sortie) : ", sans date de fin"}`).join("<br>") : "");
+    if (c) info.innerHTML = `<b>Disponibilité de ${esc(c.numero)}</b> : ${esc(dispo(c))}.` + (occs(c).length ? "<br>" + occs(c).map((o) => `Séjour ${esc(o.numero || "")} du ${dateFr(o.entree)}${o.sortie ? " au " + dateFr(o.sortie) : ", sans date de fin"}`).join("<br>") : "");
     onChange(c || null);
   };
   sm.onchange = () => { remplit(); montre(); };
   sc.onchange = montre;
+  if (maison && maisons.includes(maison)) { sm.value = maison; remplit(); }
   return {
     valeur: () => sc.value || null,
     fixe(id) { const c = chambreParId(id); if (!c) return; sm.value = c.maison; remplit(); sc.value = id; montre(); },
@@ -146,7 +150,11 @@ export function chercheOccupation(input, liste, quand, onPick) {
       conjoint = resultats.find((x) => x.chambres[0] === o.chambres[0]) || resultats[0] || null;
     }
     onPick(o, conjoint);
-  }, { quand }));
+  }, { quand }, {
+    "en-cours": "Aucun colocataire installé à ce nom. Pour une arrivée encore à venir, utilisez « Modifier une arrivée prévue ».",
+    prevues: "Aucune arrivée prévue à ce nom. Pour un colocataire déjà installé, utilisez Départ, Transfert ou Modifier un séjour.",
+    actives: "Aucun séjour en cours ou à venir à ce nom.",
+  }[quand] || "Aucun résultat"));
 }
 
 /** Page de module. Le retour à l'accueil se fait par le logo (confirmation si une saisie n'est pas enregistrée). */
@@ -188,7 +196,14 @@ export function repriseEnAttente() {
 }
 /** Nom et prénom de chaque personne d'un titre de devis (« DURAND Luc et DURAND Eva »). */
 export function personnesDuTitre(titre) {
-  return String(titre || "").split(/\s+et\s+/i).map((t) => { const [nom, ...p] = t.trim().split(" "); return { nom: nom || "", prenom: p.join(" ") }; });
+  // Le NOM est écrit en majuscules (« DE LA TOUR Marie-Claire ») : les mots en majuscules en tête forment le nom, le reste le prénom.
+  const maj = (m) => /\p{L}/u.test(m) && m === m.toLocaleUpperCase("fr-FR");
+  return String(titre || "").split(/\s+et\s+/i).map((t) => {
+    const mots = t.trim().split(/\s+/).filter(Boolean);
+    let n = 0; while (n < mots.length && maj(mots[n])) n++;
+    if (n === 0 || n === mots.length) n = Math.min(1, mots.length);
+    return { nom: mots.slice(0, n).join(" "), prenom: mots.slice(n).join(" ") };
+  });
 }
 /** Configuration d'un devis → valeur des boutons « Qui ? ». */
 export const CONFIG_DEVIS = { "Une personne": "1", "Un couple dans une même chambre": "2m", "Un couple dans deux chambres": "2d" };

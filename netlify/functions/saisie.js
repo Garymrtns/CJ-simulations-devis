@@ -215,7 +215,7 @@ const PARCOURS = {
         { champ: "Type de séjour", avant: o.type || "—", apres: n.type }, { champ: "Date de fin", avant: fr(o.fin || o.sortie), apres: R.estCourt(n.type) ? fr(n.fin) : "Aucune" },
       ],
       aSavoir: ["Chambre libre sur toute la nouvelle période (vérifié avant l'enregistrement).", ...(d.conjointOccupationId ? ["Le conjoint suit la même modification."] : [])],
-      liens: cible.map((id) => ({ libelle: "Occupation", url: urlPage(id) })),
+      liens: cible.map((id) => ({ libelle: id === o.id ? `Occupation ${o.numero || ""}`.trim() : "Occupation du conjoint", url: urlPage(id) })),
       journal: { "Occupations modifiées": P.liens(cible), "Date d'effet": P.date(n.entree), Raisons: P.texte(d.raison) },
     };
   },
@@ -284,7 +284,7 @@ const PARCOURS = {
     return {
       type: "sejour_modifie", titre: `${titre} (${ch.libelle})`, objet: [nom, `${ch.maison}, ${ch.numero}`, d.nature === "prolongation" ? "prolongation" : d.type],
       lignes, aSavoir: ["Même occupation, sans interruption.", ...(d.dateEffet ? ["Date d'effet indiquée : " + fr(d.dateEffet)] : [])],
-      liens: cible.map((id) => ({ libelle: "Occupation", url: urlPage(id) })),
+      liens: cible.map((id) => ({ libelle: id === o.id ? `Occupation ${o.numero || ""}`.trim() : "Occupation du conjoint", url: urlPage(id) })),
       journal: { "Occupations modifiées": P.liens(cible), "Date d'effet": P.date(d.dateEffet || aujourdhui()) },
     };
   },
@@ -292,6 +292,7 @@ const PARCOURS = {
   /** Départ : date contractuelle de fin de préavis, motif, conjoint. */
   async depart(d, suivi) {
     const o = await pageOcc(d.occupationId);
+    if (/^Transfert/.test(o.raisons || "")) throw new Refus("Ce séjour est déjà clos par un transfert : enregistrez le départ sur le séjour de la nouvelle chambre.");
     if (!R.estDate(d.date) || d.date <= o.entree) throw new Refus("Date de départ invalide (après l'entrée).");
     if (!d.confirmePreavis) throw new Refus("Confirmez que la date correspond à la fin du préavis.");
     if (!R.MOTIFS_DEPART.includes(d.motif)) throw new Refus("Motif de départ à choisir.");
@@ -309,7 +310,7 @@ const PARCOURS = {
       lignes: [{ champ: "Date de sortie", valeur: fr(d.date) + " (fin de préavis confirmée)" }, { champ: "Motif", valeur: d.motif },
         { champ: "Raisons détaillées", valeur: d.raisons ? "Voir la fiche dans Notion" : "—" }, { champ: "Conjoint", valeur: d.conjointOccupationId ? "Part aussi" : "Non concerné" }],
       aSavoir: [`La chambre ${ch.ident} apparaîtra libre à partir du ${fr(d.date)}.`],
-      liens: cible.map((id) => ({ libelle: "Occupation", url: urlPage(id) })),
+      liens: cible.map((id) => ({ libelle: id === o.id ? `Occupation ${o.numero || ""}`.trim() : "Occupation du conjoint", url: urlPage(id) })),
       journal: { "Occupations modifiées": P.liens(cible), "Date d'effet": P.date(d.date), Raisons: P.texte(d.motif) },
     };
   },
@@ -339,7 +340,7 @@ const PARCOURS = {
       lignes: [{ champ: "Arrivée prévue", valeur: `${fr(o.entree)}, ${ch.libelle} (${ch.ident})` }, { champ: "Occupations", valeur: "Annulées (conservées dans Notion)" },
         { champ: "Devenir du prospect", valeur: d.devenirProspect || "—" }, { champ: "Raison", valeur: "Voir le journal dans Notion" }],
       aSavoir: [`La chambre ${ch.ident} redevient disponible à partir du ${fr(o.entree)}.`],
-      liens: cible.map((id) => ({ libelle: "Occupation", url: urlPage(id) })),
+      liens: cible.map((id) => ({ libelle: id === o.id ? `Occupation ${o.numero || ""}`.trim() : "Occupation du conjoint", url: urlPage(id) })),
       journal: { "Occupations modifiées": P.liens(cible), "Fiches prospect": P.liens(d.prospectIds || []), "Date d'effet": P.date(o.entree), Raisons: P.texte(d.raison) },
     };
   },

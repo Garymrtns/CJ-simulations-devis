@@ -95,8 +95,8 @@ async function choisitConfig(v) {
 function repriseProspect(p) {
   if (etat.devis || etat.prospect) return nouvelleFiche({ origine: "liste", element: p }); // aucun reste de la fiche précédente
   etat.prospect = p; etat.devis = null;
-  const [nom, ...prenom] = (p.titre || "").split(" ");
-  P1.remplit({ nom: p.nom || nom, prenom: p.prenom || prenom.join(" ") });
+  const g = personnesDuTitre(p.titre)[0];
+  P1.remplit({ nom: p.nom || g.nom, prenom: p.prenom || g.prenom });
   if (p.chambres[0]) ch1.fixe(p.chambres[0]);
   if (p.typeSejour) $("type").value = p.typeSejour;
   if (p.delai) $("delai").value = p.delai;

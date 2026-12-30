@@ -79,7 +79,7 @@ export async function api(chemin, corps) {
 /* -------------------------------------------------------------- dates */
 export const aujourdhui = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 export function ajouteJours(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-export function ajouteMois(iso, n) { const d = new Date(iso + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); }
+export function ajouteMois(iso, n) { const d = new Date(iso + "T12:00:00Z"); const j = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); d.setUTCDate(Math.min(j, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.toISOString().slice(0, 10); }
 export const dateFr = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
 /* ------------------------------------------------------------- libellés */
@@ -110,7 +110,7 @@ export function choix(conteneur, options, valeur, onChange) {
 }
 
 /** Champ de recherche relié à /api/recherche. onPick(élément). */
-export function recherche(input, liste, type, onPick, filtre = {}) {
+export function recherche(input, liste, type, onPick, filtre = {}, messageVide = "Aucun résultat") {
   let minuteur, n = 0;
   input.addEventListener("input", () => {
     clearTimeout(minuteur);
@@ -123,7 +123,7 @@ export function recherche(input, liste, type, onPick, filtre = {}) {
         if (ticket !== n) return;
         liste.innerHTML = resultats.length
           ? resultats.map((r, i) => `<li><button type="button" data-i="${i}">${esc(r.titre)}<small>${esc(r.detail || "")}</small></button></li>`).join("")
-          : '<li style="padding:10px 12px;color:var(--sourdine)">Aucun résultat</li>';
+          : `<li style="padding:10px 12px;color:var(--sourdine)">${esc(messageVide)}</li>`;
         liste.hidden = false;
         liste.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; liste.hidden = true; onPick(resultats[+b.dataset.i]); };
       } catch (e) { liste.innerHTML = `<li style="padding:10px 12px" class="encadre erreur">${esc(e.message)}</li>`; liste.hidden = false; }
@@ -133,9 +133,12 @@ export function recherche(input, liste, type, onPick, filtre = {}) {
 
 /** Tableau récapitulatif. lignes : [libellé, valeur] ou [libellé, avant, après]. */
 export function recap(lignes) {
-  return `<table class="recap">${lignes.map((l) => l.length === 3
-    ? `<tr><th>${esc(l[0])}</th><td>${esc(l[1] ?? "—")} → </td><td class="${l[1] !== l[2] ? "change" : ""}">${esc(l[2] ?? "—")}</td></tr>`
-    : `<tr><th>${esc(l[0])}</th><td colspan="2">${esc(l[1] ?? "—")}</td></tr>`).join("")}</table>`;
+  // Avant → après seulement pour ce qui change ; une valeur inchangée s'affiche seule (« — », vide et « Aucune » valent la même chose).
+  const vide = (v) => v == null || v === "" || v === "—" || v === "Aucune";
+  const pareil = (a, b) => (vide(a) && vide(b)) || a === b;
+  return `<table class="recap">${lignes.map((l) => l.length === 3 && !pareil(l[1], l[2])
+    ? `<tr><th>${esc(l[0])}</th><td>${esc(l[1] ?? "—")} → </td><td class="change">${esc(l[2] ?? "—")}</td></tr>`
+    : `<tr><th>${esc(l[0])}</th><td colspan="2">${esc((l.length === 3 ? l[2] : l[1]) ?? "—")}${l.length === 3 ? ' <span style="color:var(--sourdine)">(inchangé)</span>' : ""}</td></tr>`).join("")}</table>`;
 }
 
 export function message(el, type, texte, lien) {

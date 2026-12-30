@@ -22,9 +22,16 @@ export const PROLONGATIONS = [["+1 semaine", 7, 0], ["+2 semaines", 14, 0], ["+1
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export const estDate = (v) => typeof v === "string" && ISO.test(v) && !Number.isNaN(Date.parse(v + "T12:00:00Z"));
+/** Décale une date ISO de n jours et/ou n mois. Un mois s'arrête au dernier jour du mois visé (31/03 + 1 mois = 30/04). */
 export function decale(iso, jours = 0, mois = 0) {
   const d = new Date(iso + "T12:00:00Z");
-  if (mois) d.setUTCMonth(d.getUTCMonth() + mois);
+  if (mois) {
+    const jour = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + mois);
+    const dernier = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(jour, dernier));
+  }
   if (jours) d.setUTCDate(d.getUTCDate() + jours);
   return d.toISOString().slice(0, 10);
 }
