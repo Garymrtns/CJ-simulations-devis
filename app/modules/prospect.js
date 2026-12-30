@@ -1,5 +1,5 @@
 // Module « Ajouter un prospect chaud » (création, ou reprise d'une fiche existante).
-import { garde, lienAide } from "/app/commun.js";
+import { garde, lienAide, affiche } from "/app/commun.js";
 import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, finalisation, api } from "/app/composants.js";
 
 const m = page(`
@@ -11,7 +11,7 @@ const m = page(`
   <div class="carte"><h2>Qui ?</h2><div class="choix" id="config"></div></div>
   <div class="carte" id="p1"></div><div class="carte" id="p2" hidden></div>
   <div class="carte"><h2>Chambre visée</h2><div id="ch1"></div>
-    <p><button type="button" class="bouton second" id="ajout-ch2">Ajouter une deuxième chambre</button></p><div id="ch2" hidden></div>
+    <p><button type="button" class="bouton second" id="ajout-ch2">Ajouter une deuxième chambre</button></p><div id="bloc-ch2" hidden><div id="ch2"></div><p><button type="button" class="bouton second" id="retire-ch2">Retirer la deuxième chambre</button></p></div>
     <div id="autres"></div></div>
   <div class="carte"><h2>Où en est-on ?</h2>
     <div class="champ"><label>Confiance dans la conversion</label><div class="choix" id="confiance"></div>
@@ -36,12 +36,14 @@ $("delai").innerHTML = opt(R.DELAIS.map(([l]) => [l, l]), "Choisir un délai");
 $("duree").innerHTML = opt(R.DUREES.map(([l]) => [l, l]), "Choisir une durée");
 const ch1 = await selecteurChambre($("ch1"), { onChange: () => autresProspects() });
 let ch2 = null;
-$("ajout-ch2").onclick = async () => { $("ch2").hidden = false; $("ajout-ch2").hidden = true; ch2 = await selecteurChambre($("ch2"), { etiquette: "Deuxième chambre" }); };
+$("ajout-ch2").onclick = async () => { affiche($("bloc-ch2"), true); affiche($("ajout-ch2"), false); ch2 = await selecteurChambre($("ch2"), { etiquette: "Deuxième chambre" }); };
+// Se raviser : la deuxième chambre disparaît et n'est plus enregistrée.
+$("retire-ch2").onclick = () => { ch2 = null; $("ch2").innerHTML = ""; affiche($("bloc-ch2"), false); affiche($("ajout-ch2"), true); };
 
-choix($("config"), [["1", "Une personne"], ["2", "Un couple (deux fiches reliées)"]], "1", (v) => { etat.couple = v === "2"; $("p2").hidden = !etat.couple; });
+choix($("config"), [["1", "Une personne"], ["2", "Un couple (deux fiches reliées)"]], "1", (v) => { etat.couple = v === "2"; affiche($("p2"), !(!etat.couple)); });
 choix($("confiance"), R.CONFIANCE.map((c) => [c, c]), "", (v) => { etat.confiance = v; });
 choix($("origine"), [["liste", "Oui, il est déjà dans la liste"], ["devis", "Un devis a été fait"], ["nouveau", "Non, nouveau contact"]], "nouveau", (v) => {
-  etat.origine = v; $("bloc-recherche").hidden = v === "nouveau"; $("q").value = ""; $("res").hidden = true;
+  etat.origine = v; affiche($("bloc-recherche"), !(v === "nouveau")); $("q").value = ""; affiche($("res"), false);
   $("lib-recherche").textContent = v === "liste" ? "Rechercher le prospect" : "Rechercher le devis";
 });
 // Un seul champ : il cherche un prospect ou un devis selon la réponse à la première question.
@@ -49,13 +51,13 @@ let minuteur;
 $("q").addEventListener("input", () => {
   clearTimeout(minuteur);
   const q = $("q").value.trim();
-  if (q.length < 2) { $("res").hidden = true; return; }
+  if (q.length < 2) { affiche($("res"), false); return; }
   minuteur = setTimeout(async () => {
     const type = etat.origine === "devis" ? "devis" : "prospects";
     const { resultats } = await api(`/api/recherche?type=${type}&q=` + encodeURIComponent(q));
     $("res").innerHTML = resultats.map((r, i) => `<li><button type="button" data-i="${i}">${esc(r.titre)}<small>${esc(r.detail || "")}</small></button></li>`).join("") || '<li style="padding:10px 12px">Aucun résultat</li>';
-    $("res").hidden = false;
-    $("res").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("res").hidden = true; (type === "devis" ? repriseDevis : repriseProspect)(resultats[+b.dataset.i]); };
+    affiche($("res"), true);
+    $("res").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; affiche($("res"), false); (type === "devis" ? repriseDevis : repriseProspect)(resultats[+b.dataset.i]); };
   }, 250);
 });
 
@@ -70,7 +72,7 @@ function repriseProspect(p) {
   if (p.duree) $("duree").value = p.duree;
   $("commentaire").value = p.commentaire || "";
   if (p.confiance) { etat.confiance = p.confiance; $("confiance").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === p.confiance))); }
-  $("repris").innerHTML = `Fiche reprise : <b>${esc(p.titre)}</b>. Modifiez ce qui a changé, seuls les changements seront enregistrés.`; $("repris").hidden = false;
+  $("repris").innerHTML = `Fiche reprise : <b>${esc(p.titre)}</b>. Modifiez ce qui a changé, seuls les changements seront enregistrés.`; affiche($("repris"), true);
   maj();
 }
 function repriseDevis(dv) {
@@ -80,7 +82,7 @@ function repriseDevis(dv) {
   if (dv.chambre) ch1.fixe(dv.chambre.id);
   const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
   $("repris").innerHTML = `Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}).` + (dv.ancien ? "<br>Ancien devis : la fiche est pré-remplie, mais il ne peut pas être relié au prospect. Faites un nouveau devis si besoin." : "") + (vieux ? "<br>⚠ Devis de plus de 30 jours : vérifiez qu'il est toujours d'actualité." : "") + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? "<br>⚠ Devis au statut « " + esc(dv.statut) + " »." : "");
-  $("repris").hidden = false;
+  affiche($("repris"), true);
 }
 async function autresProspects() {
   const c = chambreParId(ch1.valeur());
@@ -93,8 +95,8 @@ async function autresProspects() {
 }
 function maj() {
   const t = $("type").value, court = R.estCourt(t);
-  $("b-duree").hidden = !court;
-  $("b-date").hidden = $("delai").value !== "Date précise";
+  affiche($("b-duree"), !(!court));
+  affiche($("b-date"), !($("delai").value !== "Date précise"));
   const a = $("delai").value === "Date précise" ? $("arrivee").value : R.arriveeAuPlusTard(aujourdhui(), $("delai").value);
   $("txt-arrivee").textContent = a ? "Soit une arrivée au plus tard le " + dateFr(a) + "." : "";
 }

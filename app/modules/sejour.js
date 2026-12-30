@@ -1,3 +1,4 @@
+import { affiche } from "/app/commun.js";
 // Module « Modifier un séjour / prolonger ».
 import { moduleSejour, $, choix, dateFr, R, verifiePeriode, LIBELLE_TYPE } from "/app/modules/sejours.js";
 let nature = "", prol = "", type = "";
@@ -12,9 +13,9 @@ moduleSejour({
     <p class="encadre" id="dispo" hidden></p></div>`,
   init(etat) {
     const court = R.estCourt(etat.occ.type);
-    choix($("nature"), [...(court ? [["prolongation", "Prolonger le séjour"]] : []), ["type", "Changer le type de séjour"]], "", (v) => { nature = v; $("b-prol").hidden = v !== "prolongation"; $("b-type").hidden = v !== "type"; });
-    choix($("prol"), [...R.PROLONGATIONS.map(([l]) => [l, l]), ["date", "Jusqu'à une date"]], "", (v) => { prol = v; $("b-date-prol").hidden = v !== "date"; montre(etat); });
-    choix($("type"), R.TYPES_SEJOUR.filter((t) => t !== etat.occ.type).map((t) => [t, LIBELLE_TYPE[t]]), "", (v) => { type = v; $("b-fin-type").hidden = !R.estCourt(v); montre(etat); });
+    choix($("nature"), [...(court ? [["prolongation", "Prolonger le séjour"]] : []), ["type", "Changer le type de séjour"]], "", (v) => { nature = v; affiche($("b-prol"), !(v !== "prolongation")); affiche($("b-type"), !(v !== "type")); });
+    choix($("prol"), [...R.PROLONGATIONS.map(([l]) => [l, l]), ["date", "Jusqu'à une date"]], "", (v) => { prol = v; affiche($("b-date-prol"), !(v !== "date")); montre(etat); });
+    choix($("type"), R.TYPES_SEJOUR.filter((t) => t !== etat.occ.type).map((t) => [t, LIBELLE_TYPE[t]]), "", (v) => { type = v; affiche($("b-fin-type"), !(!R.estCourt(v))); montre(etat); });
     document.getElementById("form").addEventListener("input", () => montre(etat));
   },
   prepare(etat, conj) {
@@ -41,5 +42,5 @@ function verifie(etat, conj) {
 }
 function montre(etat) {
   const v = verifie(etat, null), el = $("dispo");
-  el.hidden = !v; if (v) { el.className = "encadre " + (v.ok ? "ok" : "erreur"); el.textContent = v.texte; }
+  affiche(el, !(!v)); if (v) { el.className = "encadre " + (v.ok ? "ok" : "erreur"); el.textContent = v.texte; }
 }

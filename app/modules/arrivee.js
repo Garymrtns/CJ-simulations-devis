@@ -1,5 +1,5 @@
 // Module « Faire entrer quelqu'un » : nouvelle arrivée, depuis un prospect, un devis ou sans suivi.
-import { garde, lienAide } from "/app/commun.js";
+import { garde, lienAide, affiche } from "/app/commun.js";
 import { page, $, esc, choix, dateFr, R, api, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, blocSejour, verifiePeriode, finalisation } from "/app/composants.js";
 
 page(`
@@ -24,24 +24,24 @@ let ch2 = null;
 const S = blocSejour($("sejour"), { onChange: controle });
 
 choix($("config"), [["1", "Une personne"], ["2m", "Un couple dans une même chambre"], ["2d", "Un couple dans deux chambres"]], "1", async (v) => {
-  etat.config = v; $("p2").hidden = v === "1"; $("ch2-bloc").hidden = v !== "2d";
+  etat.config = v; affiche($("p2"), !(v === "1")); affiche($("ch2-bloc"), !(v !== "2d"));
   if (v === "2d" && !ch2) ch2 = await selecteurChambre($("ch2"), { etiquette: "Chambre de la personne 2", onChange: controle });
   controle();
 });
 choix($("origine"), [["prospect", "Oui, comme prospect chaud"], ["devis", "Oui, un devis a été fait"], ["aucun", "Non, première arrivée sans suivi"]], "aucun", (v) => {
-  etat.origine = v; $("bloc-recherche").hidden = v === "aucun";
-  $("lib-recherche").textContent = v === "prospect" ? "Rechercher le prospect chaud" : "Rechercher le devis"; $("q").value = ""; $("res").hidden = true;
+  etat.origine = v; affiche($("bloc-recherche"), !(v === "aucun"));
+  $("lib-recherche").textContent = v === "prospect" ? "Rechercher le prospect chaud" : "Rechercher le devis"; $("q").value = ""; affiche($("res"), false);
 });
 let minuteur;
 $("q").addEventListener("input", () => {
   clearTimeout(minuteur); const q = $("q").value.trim();
-  if (q.length < 2) { $("res").hidden = true; return; }
+  if (q.length < 2) { affiche($("res"), false); return; }
   minuteur = setTimeout(async () => {
     const type = etat.origine === "devis" ? "devis" : "prospects";
     const { resultats } = await api(`/api/recherche?type=${type}&q=` + encodeURIComponent(q));
     $("res").innerHTML = resultats.map((r, i) => `<li><button type="button" data-i="${i}">${esc(r.titre)}<small>${esc(r.detail || "")}</small></button></li>`).join("") || '<li style="padding:10px 12px">Aucun résultat</li>';
-    $("res").hidden = false;
-    $("res").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("res").hidden = true; (type === "devis" ? depuisDevis : depuisProspect)(resultats[+b.dataset.i]); };
+    affiche($("res"), true);
+    $("res").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; affiche($("res"), false); (type === "devis" ? depuisDevis : depuisProspect)(resultats[+b.dataset.i]); };
   }, 250);
 });
 const decoupe = (titre) => { const [nom, ...p] = (titre || "").split(" "); return { nom, prenom: p.join(" ") }; };
@@ -74,7 +74,7 @@ function controle() {
   const v = ch1 && ch1.valeur() ? verifiePeriode(ch1.valeur(), s.entree, R.estCourt(s.type) ? s.fin : null) : null;
   const v2 = etat.config === "2d" && ch2 && ch2.valeur() ? verifiePeriode(ch2.valeur(), s.entree, R.estCourt(s.type) ? s.fin : null) : null;
   const tout = [v, v2].filter(Boolean);
-  el.hidden = !tout.length;
+  affiche(el, !(!tout.length));
   if (tout.length) { const ko = tout.find((x) => !x.ok); el.className = "encadre " + (ko ? "erreur" : "ok"); el.textContent = tout.map((x) => x.texte).join(" "); }
 }
 

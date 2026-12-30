@@ -1,3 +1,4 @@
+import { affiche } from "/app/commun.js";
 // Module « Modifier une arrivée prévue » : date, chambre, type ou fin d'une arrivée pas encore effective.
 import { moduleSejour, $, dateFr, R, selecteurChambre, libelleChambre, chambreParId, verifiePeriode, LIBELLE_TYPE } from "/app/modules/sejours.js";
 import { blocSejour } from "/app/composants.js";
@@ -27,5 +28,5 @@ moduleSejour({
 function montre(etat) {
   if (!CH || !S) return;
   const s = S.lit(), v = verifiePeriode(CH.valeur(), s.entree, R.estCourt(s.type) ? s.fin : null, [etat.occ.id]), el = $("dispo");
-  el.hidden = !v; if (v) { el.className = "encadre " + (v.ok ? "ok" : "erreur"); el.textContent = v.texte; }
+  affiche(el, !(!v)); if (v) { el.className = "encadre " + (v.ok ? "ok" : "erreur"); el.textContent = v.texte; }
 }

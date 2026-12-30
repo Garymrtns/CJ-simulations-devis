@@ -1,3 +1,4 @@
+import { affiche } from "/app/commun.js";
 // Module « Départ » : date contractuelle de fin de préavis, motif, conjoint.
 import { moduleSejour, $, choix, dateFr, R } from "/app/modules/sejours.js";
 let motif = "";
@@ -10,7 +11,7 @@ moduleSejour({
     <label id="b-rendue" hidden style="display:flex;gap:8px;align-items:flex-start;margin-bottom:14px"><input type="checkbox" id="rendue" style="width:auto;margin-top:4px"> La chambre est rendue (hospitalisation sans retour prévu).</label>
     <div class="champ"><label>Raisons détaillées <span style="font-weight:400;color:var(--sourdine)">(facultatif, restent dans Notion)</span></label><textarea id="raisons"></textarea></div></div>`,
   init() {
-    choix($("motif"), R.MOTIFS_DEPART.map((x) => [x, x]), "", (v) => { motif = v; $("b-rendue").hidden = v !== "Hospitalisation"; });
+    choix($("motif"), R.MOTIFS_DEPART.map((x) => [x, x]), "", (v) => { motif = v; affiche($("b-rendue"), !(v !== "Hospitalisation")); });
     $("date").onchange = () => { $("preavis").checked = false; }; // toute nouvelle date doit être reconfirmée
   },
   prepare(etat, conj) {

@@ -1,6 +1,6 @@
 // Modules « Vie du séjour » et « Modifier / annuler une arrivée » : même squelette.
 // Chaque module choisit un séjour (occupation), puis remplit son propre formulaire.
-import { garde, lienAide } from "/app/commun.js";
+import { garde, lienAide, affiche } from "/app/commun.js";
 import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, verifiePeriode, finalisation, chercheOccupation, LIBELLE_TYPE } from "/app/composants.js";
 
 /**
@@ -19,7 +19,7 @@ export async function moduleSejour(m) {
     $("choisi").innerHTML = `<p class="encadre info"><b>${esc(o.senior.nom)}</b> · ${esc(o.chambre ? o.chambre.maison + ", " + o.chambre.numero : "chambre ?")} · ${esc(LIBELLE_TYPE[o.type] || o.type || "type ?")}<br>
       Entrée le ${dateFr(o.entree)}${o.sortie ? " · sortie le " + dateFr(o.sortie) : ""} · ${esc(o.numero || "")}</p>`
       + (conjoint ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="avec-conjoint" style="width:auto"> ${esc(m.libelleConjoint || "Le conjoint est aussi concerné")} (${esc(conjoint.chambre ? conjoint.chambre.numero : "")})</label>` : "");
-    $("form").hidden = false; $("fin").hidden = false;
+    affiche($("form"), true); affiche($("fin"), true);
     await m.init(etat);
   });
   finalisation($("fin"), m.module, () => {

@@ -1,3 +1,4 @@
+import { affiche } from "/app/commun.js";
 // Module « Annuler une arrivée prévue » : l'occupation est conservée, sortie = entrée, raison notée.
 import { moduleSejour, $, choix, dateFr } from "/app/modules/sejours.js";
 // Liste validée par Gary le 29/12/2026.
@@ -9,7 +10,7 @@ moduleSejour({
     <div class="champ" id="b-precision" hidden><label>Précision</label><input id="precision"></div>
     <div class="champ"><label>Que devient le prospect ?</label><div class="choix" id="devenir"></div><p class="aide-champ">Le devis relié passe en « Refusé ».</p></div></div>`,
   init() {
-    choix($("raison"), RAISONS.map((x) => [x, x]), "", (v) => { raison = v; $("b-precision").hidden = v !== "Autre"; });
+    choix($("raison"), RAISONS.map((x) => [x, x]), "", (v) => { raison = v; affiche($("b-precision"), !(v !== "Autre")); });
     choix($("devenir"), [["À recycler", "À recycler (on le relancera)"], ["Abandonné", "Abandonné"]], "À recycler", (v) => { devenir = v; });
   },
   prepare(etat, conj) {

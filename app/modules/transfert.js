@@ -1,3 +1,4 @@
+import { affiche } from "/app/commun.js";
 // Module « Transfert de chambre » : seul, avec le conjoint, ou pour rejoindre le conjoint.
 import { moduleSejour, $, choix, aujourdhui, dateFr, R, selecteurChambre, libelleChambre, chambreParId, verifiePeriode, LIBELLE_TYPE } from "/app/modules/sejours.js";
 // Liste validée par Gary le 29/12/2026.
@@ -11,7 +12,7 @@ moduleSejour({
     <p class="encadre" id="dispo" hidden></p>`,
   async init(etat) {
     CH = await selecteurChambre($("ch"), { exclure: etat.occ.chambres[0], etiquette: "Nouvelle chambre", onChange: () => montre(etat) });
-    choix($("raison"), RAISONS.map((x) => [x, x]), "", (v) => { raison = v; $("b-prec").hidden = v !== "Autre"; });
+    choix($("raison"), RAISONS.map((x) => [x, x]), "", (v) => { raison = v; affiche($("b-prec"), !(v !== "Autre")); });
     $("date").oninput = () => montre(etat);
   },
   prepare(etat, conj) {
@@ -37,5 +38,5 @@ function montre(etat) {
   const rej = cibleConjoint(etat, c);
   $("rejoindre").innerHTML = rej ? '<p class="encadre info">Le conjoint occupe déjà cette chambre : le colocataire le rejoint (les deux séjours seront marqués « Couple »).</p>' : "";
   const o = etat.occ, v = verifiePeriode(c, $("date").value, R.estCourt(o.type) ? o.fin || o.sortie : null, rej ? [rej.id] : []), el = $("dispo");
-  el.hidden = !v; if (v) { el.className = "encadre " + (v.ok ? "ok" : "erreur"); el.textContent = v.texte; }
+  affiche(el, !(!v)); if (v) { el.className = "encadre " + (v.ok ? "ok" : "erreur"); el.textContent = v.texte; }
 }

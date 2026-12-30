@@ -1,5 +1,5 @@
 // Composants partagés des modules de saisie : chambres, personnes, séjour, vérification.
-import { $, esc, api, choix, aujourdhui, dateFr, recap, message } from "/app/commun.js";
+import { $, esc, api, choix, aujourdhui, dateFr, recap, message, affiche } from "/app/commun.js";
 import * as R from "/app/regles.js";
 
 export const LIBELLE_TYPE = { PERMANENT: "Permanent", "TEST CJ": "Immersion (TEST CJ)", "TEMPO. CONVERTIBLE": "Temporaire convertible (TEMPO. CONVERTIBLE)", "TEMPO. FERME": "Temporaire ferme (TEMPO. FERME)" };
@@ -30,7 +30,7 @@ export async function selecteurChambre(el, { onChange = () => {}, exclure = null
   };
   const montre = () => {
     const c = chambreParId(sc.value);
-    info.hidden = !c;
+    affiche(info, !!c);
     if (c) info.innerHTML = `<b>Disponibilité de ${esc(c.numero)}</b> : ${esc(c.dispo)}.` + (c.occupations.length ? "<br>" + c.occupations.map((o) => `Séjour ${esc(o.numero || "")} du ${dateFr(o.entree)}${o.sortie ? " au " + dateFr(o.sortie) : ", sans date de fin"}`).join("<br>") : "");
     onChange(c || null);
   };
@@ -88,8 +88,8 @@ export function blocSejour(el, { onChange = () => {}, titre = "Séjour" } = {}) 
   const q = (k) => el.querySelector(`[data-r="${k}"]`);
   const maj = () => {
     const court = R.estCourt(q("type").value);
-    q("bloc-fin").hidden = !court;
-    q("bloc-date").hidden = !court || q("duree").value !== "date";
+    affiche(q("bloc-fin"), !(!court));
+    affiche(q("bloc-date"), !(!court || q("duree").value !== "date"));
     if (court && q("duree").value && q("duree").value !== "date") q("fin").value = R.finSejour(q("entree").value, q("duree").value) || "";
     onChange(lit());
   };
@@ -110,7 +110,7 @@ export function finalisation(el, module, prepare) {
   const q = (k) => el.querySelector(`[data-r="${k}"]`);
   let corps = null;
   q("verifier").onclick = () => {
-    q("msg").hidden = true;
+    affiche(q("msg"), false);
     const p = prepare();
     if (p.erreurs.length) { corps = null; q("enregistrer").disabled = true; q("recap").innerHTML = `<div class="encadre erreur">${p.erreurs.map(esc).join("<br>")}</div>`; return; }
     corps = p.corps;
@@ -133,7 +133,7 @@ export function finalisation(el, module, prepare) {
   };
   // Toute modification oblige à revérifier.
   document.addEventListener("input", (e) => { if (!el.contains(e.target)) { corps = null; q("enregistrer").disabled = true; } }, true);
-  document.addEventListener("click", (e) => { if (!el.contains(e.target) && e.target.closest(".choix")) { corps = null; q("enregistrer").disabled = true; } }, true);
+  document.addEventListener("click", (e) => { if (!el.contains(e.target) && e.target.closest(".choix, main button")) { corps = null; q("enregistrer").disabled = true; } }, true);
 }
 
 /** Recherche d'une occupation (séjour) + conjoint éventuel. */

@@ -93,6 +93,13 @@ export const NIVEAUX = ["AIDE 1", "AIDE 2", "AIDE 3"];
 
 /* --------------------------------------------------------- composants */
 /** Boutons de choix exclusifs. onChange(valeur). */
+/** Affiche ou masque un bloc. Double mécanisme (attribut hidden + style) pour tous les navigateurs mobiles. */
+export function affiche(el, oui) {
+  if (!el) return;
+  el.hidden = !oui;
+  el.style.display = oui ? "" : "none";
+}
+
 export function choix(conteneur, options, valeur, onChange) {
   conteneur.innerHTML = options.map(([v, l]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === valeur}">${esc(l)}</button>`).join("");
   conteneur.onclick = (e) => {
