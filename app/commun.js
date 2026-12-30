@@ -162,3 +162,20 @@ window.addEventListener("unhandledrejection", (e) => {
   if (m === "Connexion expirée") return;
   bandeauErreur("Problème de chargement : " + m);
 });
+
+/* --------------------------------------------- retour à l'accueil, sans perdre une saisie par mégarde */
+// Une saisie commencée et pas encore enregistrée déclenche une confirmation avant de quitter la page.
+window.__saisieEnCours = false;
+document.addEventListener("input", (e) => { if (e.target.closest && e.target.closest("main") && !e.target.closest(".resultats")) window.__saisieEnCours = true; });
+export function saisieEnregistree() { window.__saisieEnCours = false; }
+function quitterSansEnregistrer() {
+  return !window.__saisieEnCours || window.__sortieVoulue || confirm("Quitter sans enregistrer ? Ce qui a été saisi sera perdu.");
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("a[href]");
+  if (!a || a.target === "_blank" || a.href.startsWith("javascript")) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin || u.pathname === location.pathname) return;
+  if (!quitterSansEnregistrer()) e.preventDefault(); else window.__sortieVoulue = true;
+}, true);
+window.addEventListener("beforeunload", (e) => { if (window.__saisieEnCours && !window.__sortieVoulue) { e.preventDefault(); e.returnValue = ""; } });

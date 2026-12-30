@@ -122,6 +122,7 @@ export function finalisation(el, module, prepare) {
     q("enregistrer").disabled = true; q("enregistrer").textContent = "Enregistrement…";
     try {
       const r = await api("/api/saisie/" + module, corps);
+      window.__saisieEnCours = false;
       el.querySelector(".carte").innerHTML = `<h2>Enregistré</h2><p class="encadre ok">✓ ${esc(r.titre)}</p>
         <p>${(r.liens || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.libelle)}</a>`).join(" · ")}</p>
         <p style="font-size:13px;color:var(--sourdine)">${r.notifCodir && r.notifCodir.envoye ? "E-mail d'information envoyé au CODIR." : "E-mail CODIR non parti : noté dans le journal."}</p>
@@ -148,7 +149,8 @@ export function chercheOccupation(input, liste, quand, onPick) {
   }, { quand }));
 }
 
-export const page = (html) => { const m = document.createElement("main"); m.innerHTML = html; document.body.append(m); return m; };
+/** Page de module : lien de retour à l'accueil en tête (avec confirmation si une saisie n'est pas enregistrée). */
+export const page = (html) => { const m = document.createElement("main"); m.innerHTML = '<a class="retour-accueil" href="/">‹ Accueil</a>' + html; document.body.append(m); return m; };
 export { R, $, esc, api, choix, aujourdhui, dateFr, recap, message };
 
 /**
@@ -168,3 +170,27 @@ export function quiDansQuelleChambre(cibles, blocs, actif) {
   maj();
   return maj;
 }
+
+/* ------------------------------------------------ reprise d'un devis ou d'un prospect, remise à zéro */
+const CLE_REPRISE = "cj-reprise";
+/**
+ * Repartir d'un formulaire vide : la page est rechargée (aucun reste du devis ou du prospect chargé avant).
+ * « suite » (facultatif) est rejouée après le rechargement : { origine, element } pour reprendre un autre devis.
+ */
+export function nouvelleFiche(suite) {
+  try { if (suite) sessionStorage.setItem(CLE_REPRISE, JSON.stringify(suite)); else sessionStorage.removeItem(CLE_REPRISE); } catch {}
+  window.__sortieVoulue = true;
+  location.reload();
+}
+/** Après rechargement : la reprise demandée, s'il y en a une (lue une seule fois). */
+export function repriseEnAttente() {
+  try { const v = sessionStorage.getItem(CLE_REPRISE); sessionStorage.removeItem(CLE_REPRISE); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+/** Nom et prénom de chaque personne d'un titre de devis (« DURAND Luc et DURAND Eva »). */
+export function personnesDuTitre(titre) {
+  return String(titre || "").split(/\s+et\s+/i).map((t) => { const [nom, ...p] = t.trim().split(" "); return { nom: nom || "", prenom: p.join(" ") }; });
+}
+/** Configuration d'un devis → valeur des boutons « Qui ? ». */
+export const CONFIG_DEVIS = { "Une personne": "1", "Un couple dans une même chambre": "2m", "Un couple dans deux chambres": "2d" };
+/** Nombre de jours entre deux dates ISO. */
+export const ecartJours = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);

@@ -1,6 +1,6 @@
 // Module « Faire entrer quelqu'un » : nouvelle arrivée, depuis un prospect, un devis ou sans suivi.
 import { garde, lienAide, affiche } from "/app/commun.js";
-import { page, $, esc, choix, dateFr, R, api, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, blocSejour, verifiePeriode, finalisation, quiDansQuelleChambre } from "/app/composants.js";
+import { page, $, esc, choix, dateFr, R, api, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, blocSejour, verifiePeriode, finalisation, quiDansQuelleChambre, nouvelleFiche, repriseEnAttente, personnesDuTitre, CONFIG_DEVIS } from "/app/composants.js";
 
 page(`
   <h1>Faire entrer quelqu'un</h1>
@@ -32,6 +32,7 @@ choix($("config"), [["1", "Une personne"], ["2m", "Un couple dans une même cham
   controle();
 });
 choix($("origine"), [["prospect", "Oui, comme prospect chaud"], ["devis", "Oui, un devis a été fait"], ["aucun", "Non, première arrivée sans suivi"]], "aucun", (v) => {
+  if ((etat.devis || etat.prospects.length) && v !== etat.origine) return nouvelleFiche({ origine: v }); // repartir d'une fiche vide
   etat.origine = v; affiche($("bloc-recherche"), !(v === "aucun"));
   $("lib-recherche").textContent = v === "prospect" ? "Rechercher le prospect chaud" : "Rechercher le devis"; $("q").value = ""; affiche($("res"), false);
 });
@@ -49,7 +50,14 @@ $("q").addEventListener("input", () => {
 });
 const decoupe = (titre) => { const [nom, ...p] = (titre || "").split(" "); return { nom, prenom: p.join(" ") }; };
 
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+async function choisitConfig(v) {
+  if (v === etat.config) return;
+  $("config").querySelector(`[data-v="${v}"]`).click();
+  for (let i = 0; i < 40 && v === "2d" && !ch2; i++) await attendre(50);
+}
 async function depuisProspect(p) {
+  if (etat.devis || etat.prospects.length) return nouvelleFiche({ origine: "prospect", element: p }); // aucun reste de la reprise précédente
   etat.prospects = [p.id];
   P1.remplit(p.nom ? { nom: p.nom, prenom: p.prenom } : decoupe(p.titre));
   let msg = `Prospect repris : <b>${esc(p.titre)}</b>. Il passera en « Converti ».`;
@@ -63,12 +71,23 @@ async function depuisProspect(p) {
   }
   $("repris").innerHTML = `<p class="encadre info">${msg}</p>`;
 }
-function depuisDevis(dv) {
+/** Devis repris : personnes, configuration, niveaux d'accompagnement, chambres et séjour sont reportés. */
+async function depuisDevis(dv) {
+  if (etat.devis || etat.prospects.length) return nouvelleFiche({ origine: "devis", element: dv }); // aucun reste du devis précédent
   etat.devis = dv;
-  P1.remplit({ ...decoupe(dv.titre), niveau: dv.niveau });
+  const gens = personnesDuTitre(dv.titre);
+  await choisitConfig(CONFIG_DEVIS[dv.configuration] || (gens.length > 1 ? "2m" : "1"));
+  P1.remplit({ ...gens[0], niveau: dv.niveau });
+  if (gens[1] && etat.config !== "1") P2.remplit({ ...gens[1], niveau: dv.niveau2 || dv.niveau });
   if (dv.chambre) ch1.fixe(dv.chambre.id);
+  if (etat.config === "2d" && dv.chambre2 && ch2) ch2.fixe(dv.chambre2.id);
+  const notes = [];
+  if (dv.typeSejour === "Permanent") S.remplit({ type: "PERMANENT" });
+  if (dv.typeSejour === "Court séjour") { S.remplit({ entree: dv.entree || undefined, fin: dv.sortie || undefined }); notes.push("Court séjour : choisissez le type de séjour temporaire."); }
+  if (!dv.chambre) notes.push("Chambre non retrouvée : choisissez-la.");
+  controle();
   const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
-  $("repris").innerHTML = `<p class="encadre info">Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}). ${dv.ancien ? "Ancien devis : il sera relié à l'occupation (colonne « Simulation (devis) »), son statut ne change pas." : "Il sera relié à l'occupation et passera en « Accepté »."}</p>`
+  $("repris").innerHTML = `<p class="encadre info">Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}). ${dv.ancien ? "Ancien devis : il sera relié à l'occupation (colonne « Simulation (devis) »), son statut ne change pas." : "Il sera relié à l'occupation et passera en « Accepté »."}${notes.map((n) => "<br>" + esc(n)).join("")}</p>`
     + (vieux ? '<p class="encadre attention">Devis de plus de 30 jours : vérifiez qu\'il est toujours valable.</p>' : "")
     + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? `<p class="encadre attention">Devis au statut « ${esc(dv.statut)} ».</p>` : "");
 }
@@ -108,3 +127,12 @@ finalisation($("fin"), "arrivee", () => {
       origine: { prospect: "Prospect chaud, passé en « Converti »", devis: "Devis, passé en « Accepté »", aucun: "Première arrivée sans suivi" }[etat.origine] },
   };
 });
+
+// Rechargement demandé pour repartir d'une fiche vide : on rejoue le choix (et la reprise éventuelle).
+{
+  const suite = repriseEnAttente();
+  if (suite && suite.origine) {
+    $("origine").querySelector(`[data-v="${suite.origine}"]`).click();
+    if (suite.element) await (suite.origine === "devis" ? depuisDevis : depuisProspect)(suite.element);
+  }
+}

@@ -85,3 +85,7 @@ textarea{min-height:84px;resize:vertical}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;width:100%;min-height:42px}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .grille-2>*,.duo>*{min-width:0}
+.retour-accueil{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;font-size:14px;font-weight:600;color:var(--indigo);text-decoration:none;padding:6px 2px}
+.retour-accueil:hover{text-decoration:underline}
+.aide-niveaux{line-height:1.5}
+.aide-niveaux span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

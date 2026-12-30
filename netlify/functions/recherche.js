@@ -161,20 +161,36 @@ export default async (req, ctx) => {
       const chambres = new Map(leParc.map((x) => [x.id, x]));
       const resume = (ch) => (ch ? { id: ch.id, ident: ch.ident, numero: ch.numero, maison: ch.maison } : null);
       const jour = (p) => (p.created_time || "").slice(0, 10);
+      const dateFr = (iso) => (iso || "").split("-").reverse().join("/");
+      // Aperçu dans la liste : où (maison, chambre), quel accompagnement, puis statut et date.
+      const apercu = (ch, ch2, maison, chambreTexte, niveau, niveau2, statut, cree, ancien) => [
+        ancien ? "Ancien devis" : "",
+        ch ? ch.maison + ", " + ch.numero + (ch2 ? " + " + ch2.numero : "") : [maison, chambreTexte].filter(Boolean).join(", "),
+        [niveau, niveau2].filter(Boolean).join(" / "), statut, dateFr(cree)].filter(Boolean).join(" · ");
       const nouveaux = pages.map((p) => {
-        const ch = chambres.get((lit(p, "Chambre") || [])[0]) || null, cree = jour(p);
-        return { id: p.id, url: p.url, titre: lit(p, "Nom"), numero: lit(p, "N° devis"), cree, statut: lit(p, "Statut"), niveau: lit(p, "Niveau d'aide"),
+        const ch = chambres.get((lit(p, "Chambre") || [])[0]) || null, ch2 = chambres.get((lit(p, "Chambre 2") || [])[0]) || null, cree = jour(p);
+        return { id: p.id, url: p.url, titre: lit(p, "Nom"), numero: lit(p, "N° devis"), cree, statut: lit(p, "Statut"),
+          niveau: lit(p, "Niveau d'aide"), niveau2: lit(p, "Niveau d'aide personne 2"),
           typeSejour: lit(p, "Type de séjour"), configuration: lit(p, "Configuration"), entree: lit(p, "Entrée"), sortie: lit(p, "Sortie"),
-          chambre: resume(ch), ancien: false,
-          detail: [cree.split("-").reverse().join("/"), lit(p, "Statut"), ch ? ch.maison + ", " + ch.numero : "", lit(p, "Niveau d'aide")].filter(Boolean).join(" · ") };
+          chambre: resume(ch), chambre2: resume(ch2), ancien: false,
+          detail: apercu(ch, ch2, "", "", lit(p, "Niveau d'aide"), lit(p, "Niveau d'aide personne 2"), lit(p, "Statut"), cree, false) };
       });
+      // Ancienne base : la chambre est une simple liste (« CHAMBRE 4 ») et la maison une relation ;
+      // on retrouve la fiche CHAMBRES quand c'est sans ambiguïté, pour pouvoir pré-remplir.
+      const norme = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
+      const nomMaison = new Map(leParc.map((c) => [c.maisonId, c.maison]));
       const vieux = anciens.map((p) => {
-        // Chambre : la fiche si L'Application l'a remplie, sinon rien (l'ancienne colonne « Chambre » est une simple liste).
-        const ch = chambres.get((lit(p, "Chambre (fiche)") || [])[0]) || null, cree = jour(p);
-        return { id: p.id, url: p.url, titre: (lit(p, "") || "").trim(), numero: null, cree, statut: lit(p, "Statut du devis"), niveau: lit(p, "AIDE"),
+        const maisonId = (lit(p, "🏠 Projets immobiliers - HP") || [])[0], texte = lit(p, "Chambre");
+        let ch = chambres.get((lit(p, "Chambre (fiche)") || [])[0]) || null;
+        if (!ch && maisonId && texte) {
+          const cand = leParc.filter((c) => c.maisonId === maisonId && (norme(c.numero) === norme(texte) || norme(c.numero).startsWith(norme(texte) + " ")));
+          if (cand.length === 1) ch = cand[0];
+        }
+        const cree = jour(p);
+        return { id: p.id, url: p.url, titre: (lit(p, "") || "").trim(), numero: null, cree, statut: lit(p, "Statut du devis"), niveau: lit(p, "AIDE"), niveau2: null,
           typeSejour: lit(p, "Type de séjour"), configuration: lit(p, "Configuration"), entree: null, sortie: null,
-          chambre: resume(ch), ancien: true,
-          detail: ["Ancien devis", cree.split("-").reverse().join("/"), lit(p, "Statut du devis"), ch ? ch.maison + ", " + ch.numero : lit(p, "Chambre"), lit(p, "AIDE")].filter(Boolean).join(" · ") };
+          chambre: resume(ch), chambre2: null, ancien: true,
+          detail: apercu(ch, null, nomMaison.get(maisonId) || "", texte, lit(p, "AIDE"), null, lit(p, "Statut du devis"), cree, true) };
       }).filter((r) => r.titre);
       return Response.json({ resultats: [...nouveaux, ...vieux] });
     }

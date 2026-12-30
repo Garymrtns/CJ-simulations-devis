@@ -97,6 +97,9 @@ const PARCOURS = {
     if (!R.estDate(arrivee)) throw new Refus("Date d'arrivée au plus tard à préciser.");
     if (arrivee < aujourdhui()) throw new Refus("La date d'arrivée au plus tard est déjà passée.");
     const sortie = R.estCourt(d.typeSejour) ? (d.duree ? R.finSejour(arrivee, d.duree) : d.sortie) : null;
+    // Court séjour : durée type, ou « Autre durée » (date de fin calculée par L'Application).
+    if (R.estCourt(d.typeSejour) && !R.estDate(sortie)) throw new Refus("Durée envisagée à préciser.");
+    if (sortie && sortie <= arrivee) throw new Refus("La fin estimée doit être après l'arrivée.");
     const couple = personnes.length === 2;
     // Couple dans deux chambres : chaque fiche vise sa propre chambre (personne 1 → chambre 1, personne 2 → chambre 2).
     const deuxChambres = couple && d.deuxChambres && (d.chambres || []).length === 2;

@@ -167,3 +167,14 @@ test("prospect couple dans deux chambres : chaque fiche vise sa propre chambre",
   const refus = await envoie("prospect", { personnes: [{ nom: "a", prenom: "b" }, { nom: "a", prenom: "c" }], chambres: ["p1"], deuxChambres: true, confiance: "Fort", typeSejour: "PERMANENT", delai: "Date précise", arrivee: futur(20) });
   assert.equal(refus.status, 422);
 });
+
+test("prospect court séjour « Autre durée » : fin estimée enregistrée, Durée vide ; sans fin, refus", async () => {
+  const base = { personnes: [{ nom: "petit", prenom: "rose" }], chambres: ["p1"], confiance: "Fort", typeSejour: "TEMPO. FERME", delai: "Date précise", arrivee: futur(10) };
+  const r = await envoie("prospect", { ...base, duree: null, sortie: futur(55) });
+  assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
+  const fiche = Object.values(pages).filter((p) => p._base === "PROSPECTS").pop();
+  assert.equal(fiche.properties["Sortie estimée"].date.start, futur(55));
+  assert.ok(!fiche.properties["Durée"] || !fiche.properties["Durée"].select);
+  assert.equal((await envoie("prospect", { ...base, duree: null, sortie: null })).status, 422);
+  assert.equal((await envoie("prospect", { ...base, duree: null, sortie: futur(5) })).status, 422);
+});

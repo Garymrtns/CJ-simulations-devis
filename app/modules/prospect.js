@@ -1,6 +1,6 @@
 // Module « Ajouter un prospect chaud » (création, ou reprise d'une fiche existante).
 import { garde, lienAide, affiche } from "/app/commun.js";
-import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, finalisation, api, quiDansQuelleChambre } from "/app/composants.js";
+import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, finalisation, api, quiDansQuelleChambre, nouvelleFiche, repriseEnAttente, personnesDuTitre, CONFIG_DEVIS, ecartJours } from "/app/composants.js";
 
 const m = page(`
   <h1>Ajouter un prospect chaud</h1>
@@ -15,12 +15,14 @@ const m = page(`
     <div id="autres"></div></div>
   <div class="carte"><h2>Où en est-on ?</h2>
     <div class="champ"><label>Confiance dans la conversion</label><div class="choix" id="confiance"></div>
-      <p class="aide-champ">Très fort : décision prise, organisation de l'arrivée en cours. Fort : intérêt marqué, évaluation en cours.</p></div>
+      <p class="aide-champ aide-niveaux"><span><b>Très fort</b> : décision prise, arrivée en préparation</span><span><b>Fort</b> : intérêt marqué, évaluation en cours</span></p></div>
     <div class="champ"><label>Type de séjour envisagé</label><select id="type"></select></div>
     <div class="grille-2">
       <div class="champ" id="b-delai"><label>Arrivée</label><select id="delai"></select><p class="aide-champ" id="txt-arrivee"></p></div>
       <div class="champ" id="b-date" hidden><label>Date d'arrivée</label><input type="date" id="arrivee"></div>
-      <div class="champ" id="b-duree" hidden><label>Durée envisagée</label><select id="duree"></select></div>
+      <div class="champ" id="b-duree" hidden><label>Durée envisagée</label><select id="duree"></select>
+        <div id="b-jours" hidden style="margin-top:8px"><label for="jours">Durée en jours</label><input type="number" id="jours" min="1" max="365" inputmode="numeric" placeholder="Ex. 45"></div>
+        <p class="aide-champ" id="txt-fin"></p></div>
     </div>
     <div class="champ"><label>Commentaire <span style="font-weight:400;color:var(--sourdine)">(facultatif)</span></label><textarea id="commentaire"></textarea></div></div>
   <div id="fin"></div>`);
@@ -34,7 +36,13 @@ const majQui = quiDansQuelleChambre([$("qui-ch1"), $("qui-ch2")], [P1, P2], () =
 const opt = (l, vide) => `<option value="">${vide}</option>` + l.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
 $("type").innerHTML = opt(R.TYPES_SEJOUR.map((t) => [t, { PERMANENT: "Permanent", "TEST CJ": "Immersion (TEST CJ)", "TEMPO. CONVERTIBLE": "Temporaire convertible", "TEMPO. FERME": "Temporaire ferme" }[t]]), "Choisir un type de séjour");
 $("delai").innerHTML = opt(R.DELAIS.map(([l]) => [l, l]), "Choisir un délai");
-$("duree").innerHTML = opt(R.DUREES.map(([l]) => [l, l]), "Choisir une durée");
+$("duree").innerHTML = opt([...R.DUREES.map(([l]) => [l, l]), ["autre", "Autre durée"]], "Choisir une durée");
+// Fin estimée : durée type, ou « Autre durée » saisie en jours.
+const finEstimee = (arrivee) => {
+  if (!R.estDate(arrivee)) return null;
+  if ($("duree").value === "autre") { const n = Math.round(Number($("jours").value)); return n > 0 ? R.decale(arrivee, n, 0) : null; }
+  return R.finSejour(arrivee, $("duree").value);
+};
 const ch1 = await selecteurChambre($("ch1"), { onChange: () => autresProspects() });
 let ch2 = null;
 const ouvreCh2 = async () => { if (!ch2) ch2 = await selecteurChambre($("ch2"), { etiquette: "Chambre", onChange: () => {} }); };
@@ -59,6 +67,7 @@ choix($("config"), [["1", "Une personne"], ["2m", "Un couple dans une même cham
 });
 choix($("confiance"), R.CONFIANCE.map((c) => [c, c]), "", (v) => { etat.confiance = v; });
 choix($("origine"), [["liste", "Oui, il est déjà dans la liste"], ["devis", "Un devis a été fait"], ["nouveau", "Non, nouveau contact"]], "nouveau", (v) => {
+  if ((etat.devis || etat.prospect) && v !== etat.origine) return nouvelleFiche({ origine: v }); // repartir d'une fiche vide
   etat.origine = v; affiche($("bloc-recherche"), !(v === "nouveau")); $("q").value = ""; affiche($("res"), false);
   $("lib-recherche").textContent = v === "liste" ? "Rechercher le prospect" : "Rechercher le devis";
 });
@@ -77,7 +86,14 @@ $("q").addEventListener("input", () => {
   }, 250);
 });
 
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+async function choisitConfig(v) {
+  if (v === etat.config) return;
+  $("config").querySelector(`[data-v="${v}"]`).click();
+  for (let i = 0; i < 40 && v === "2d" && !ch2; i++) await attendre(50);
+}
 function repriseProspect(p) {
+  if (etat.devis || etat.prospect) return nouvelleFiche({ origine: "liste", element: p }); // aucun reste de la fiche précédente
   etat.prospect = p; etat.devis = null;
   const [nom, ...prenom] = (p.titre || "").split(" ");
   P1.remplit({ nom: p.nom || nom, prenom: p.prenom || prenom.join(" ") });
@@ -86,18 +102,37 @@ function repriseProspect(p) {
   if (p.delai) $("delai").value = p.delai;
   if (p.arrivee) $("arrivee").value = p.arrivee;
   if (p.duree) $("duree").value = p.duree;
+  else if (p.sortie && p.arrivee && R.estCourt(p.typeSejour)) { $("duree").value = "autre"; $("jours").value = ecartJours(p.arrivee, p.sortie); }
   $("commentaire").value = p.commentaire || "";
   if (p.confiance) { etat.confiance = p.confiance; $("confiance").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === p.confiance))); }
   $("repris").innerHTML = `Fiche reprise : <b>${esc(p.titre)}</b>. Modifiez ce qui a changé, seuls les changements seront enregistrés.`; affiche($("repris"), true);
-  maj();
+  autresProspects(); maj();
 }
-function repriseDevis(dv) {
+/** Devis repris : tout ce que le devis contient est reporté (personnes, configuration, chambres, séjour). */
+async function repriseDevis(dv) {
+  if (etat.devis || etat.prospect) return nouvelleFiche({ origine: "devis", element: dv }); // aucun reste du devis précédent
   etat.devis = dv;
-  const [nom, ...prenom] = (dv.titre || "").split(" ");
-  P1.remplit({ nom, prenom: prenom.join(" ") });
+  const gens = personnesDuTitre(dv.titre);
+  await choisitConfig(CONFIG_DEVIS[dv.configuration] || (gens.length > 1 ? "2m" : "1"));
+  P1.remplit(gens[0]);
+  if (gens[1] && etat.couple) P2.remplit(gens[1]);
   if (dv.chambre) ch1.fixe(dv.chambre.id);
+  if (etat.config === "2d" && dv.chambre2 && ch2) ch2.fixe(dv.chambre2.id);
+  const notes = [];
+  if (dv.typeSejour === "Permanent") $("type").value = "PERMANENT";
+  if (dv.typeSejour === "Court séjour") {
+    notes.push("Court séjour : choisissez le type de séjour temporaire.");
+    if (dv.entree) { $("delai").value = "Date précise"; $("arrivee").value = dv.entree; }
+    if (dv.entree && dv.sortie) { $("duree").value = "autre"; $("jours").value = ecartJours(dv.entree, dv.sortie); }
+  }
+  if (!dv.chambre) notes.push("Chambre non retrouvée : choisissez-la.");
+  autresProspects(); maj();
   const vieux = dv.cree && (Date.now() - Date.parse(dv.cree)) / 864e5 > 30;
-  $("repris").innerHTML = `Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}).` + (dv.ancien ? "<br>Ancien devis : la fiche est pré-remplie, mais il ne peut pas être relié au prospect. Faites un nouveau devis si besoin." : "") + (vieux ? "<br>⚠ Devis de plus de 30 jours : vérifiez qu'il est toujours d'actualité." : "") + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? "<br>⚠ Devis au statut « " + esc(dv.statut) + " »." : "");
+  $("repris").innerHTML = `Devis repris : <b>${esc(dv.titre)}</b> (${esc(dv.detail)}).`
+    + (dv.ancien ? "<br>Ancien devis : la fiche est pré-remplie, mais il ne peut pas être relié au prospect. Faites un nouveau devis si besoin." : "")
+    + (vieux ? "<br>⚠ Devis de plus de 30 jours : vérifiez qu'il est toujours d'actualité." : "")
+    + (["Refusé", "Expiré", "Doublon"].includes(dv.statut) ? "<br>⚠ Devis au statut « " + esc(dv.statut) + " »." : "")
+    + notes.map((n) => "<br>" + esc(n)).join("");
   affiche($("repris"), true);
 }
 async function autresProspects() {
@@ -113,8 +148,11 @@ function maj() {
   const t = $("type").value, court = R.estCourt(t);
   affiche($("b-duree"), !(!court));
   affiche($("b-date"), !($("delai").value !== "Date précise"));
+  affiche($("b-jours"), court && $("duree").value === "autre");
   const a = $("delai").value === "Date précise" ? $("arrivee").value : R.arriveeAuPlusTard(aujourdhui(), $("delai").value);
   $("txt-arrivee").textContent = a ? "Soit une arrivée au plus tard le " + dateFr(a) + "." : "";
+  const fin = court ? finEstimee(a) : null;
+  $("txt-fin").textContent = fin ? "Fin estimée le " + dateFr(fin) + "." : "";
 }
 m.addEventListener("change", maj); m.addEventListener("input", maj);
 
@@ -132,6 +170,7 @@ finalisation($("fin"), "prospect", () => {
     ...(delai === "Date précise" && !R.estDate(arrivee) ? ["Date d'arrivée à saisir."] : []),
     ...(R.estDate(arrivee) && arrivee < aujourdhui() ? ["La date d'arrivée est déjà passée."] : []),
     ...(R.estCourt($("type").value) && !$("duree").value ? ["Durée envisagée à choisir."] : []),
+    ...(R.estCourt($("type").value) && $("duree").value === "autre" && !(Number($("jours").value) >= 1) ? ["Autre durée : nombre de jours à saisir."] : []),
   ];
   const noms = personnes.map((p) => p.titre || R.nomFiche(p.nom, p.prenom));
   return {
@@ -140,9 +179,19 @@ finalisation($("fin"), "prospect", () => {
         ? chambres.map((id, i) => ["Chambre " + (i + 1), (noms[i] || "Personne " + (i + 1)) + " : " + libelleChambre(chambreParId(id))])
         : [["Chambres visées", chambres.map((id) => libelleChambre(chambreParId(id))).join(" ou ")]]),
       ["Confiance", etat.confiance], ["Type de séjour envisagé", $("type").value], ["Arrivée au plus tard", dateFr(arrivee)],
-      ...(R.estCourt($("type").value) ? [["Durée", $("duree").value]] : []), ...(etat.devis ? [["Devis relié", etat.devis.titre]] : [])],
-    corps: { personnes, chambres, deuxChambres: etat.config === "2d", confiance: etat.confiance, typeSejour: $("type").value, delai, arrivee, duree: $("duree").value || null,
+      ...(R.estCourt($("type").value) ? [["Durée", $("duree").value === "autre" ? Math.round(Number($("jours").value)) + " jours" : $("duree").value], ["Fin estimée", dateFr(finEstimee(arrivee))]] : []), ...(etat.devis ? [["Devis relié", etat.devis.titre]] : [])],
+    corps: { personnes, chambres, deuxChambres: etat.config === "2d", confiance: etat.confiance, typeSejour: $("type").value, delai, arrivee, duree: $("duree").value && $("duree").value !== "autre" ? $("duree").value : null,
+      sortie: R.estCourt($("type").value) && $("duree").value === "autre" ? finEstimee(arrivee) : null,
       commentaire: $("commentaire").value, devisId: etat.devis && !etat.devis.ancien ? etat.devis.id : null, devisTitre: etat.devis ? etat.devis.titre : null,
       dejaSuivi: etat.origine !== "nouveau", autresProspects: Object.fromEntries([...document.querySelectorAll("[data-autre]")].map((x) => [x.dataset.autre, x.value])) },
   };
 });
+
+// Rechargement demandé pour repartir d'une fiche vide : on rejoue le choix (et la reprise éventuelle).
+{
+  const suite = repriseEnAttente();
+  if (suite && suite.origine) {
+    $("origine").querySelector(`[data-v="${suite.origine}"]`).click();
+    if (suite.element) await (suite.origine === "devis" ? repriseDevis : repriseProspect)(suite.element);
+  }
+}
