@@ -1,6 +1,6 @@
 // Module « Faire entrer quelqu'un » : nouvelle arrivée, depuis un prospect, un devis ou sans suivi.
 import { garde, lienAide, affiche } from "/app/commun.js";
-import { page, $, esc, choix, dateFr, R, api, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, blocSejour, verifiePeriode, finalisation } from "/app/composants.js";
+import { page, $, esc, choix, dateFr, R, api, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, blocSejour, verifiePeriode, finalisation, quiDansQuelleChambre } from "/app/composants.js";
 
 page(`
   <h1>Faire entrer quelqu'un</h1>
@@ -9,7 +9,7 @@ page(`
     <div id="bloc-recherche" hidden><div class="champ" style="margin-top:14px"><label id="lib-recherche"></label><input id="q" autocomplete="off" placeholder="Nom de famille"><ul class="resultats" id="res" hidden></ul></div></div>
     <div id="repris"></div></div>
   <div class="carte"><h2>Qui entre ?</h2><div class="choix" id="config"></div></div>
-  <div class="carte"><h2>Chambre</h2><div id="ch1"></div><div id="ch2-bloc" hidden><div id="ch2"></div></div></div>
+  <div class="carte"><h2 id="titre-ch">Chambre</h2><p class="qui-chambre" id="qui-ch1" hidden></p><div id="ch1"></div><div id="ch2-bloc" hidden><p class="qui-chambre" id="qui-ch2"></p><div id="ch2"></div></div></div>
   <div class="carte" id="p1"></div><div class="carte" id="p2" hidden></div>
   <div class="carte" id="sejour"></div>
   <p class="encadre" id="dispo" hidden></p>
@@ -22,10 +22,13 @@ const P1 = blocPersonne($("p1"), 1), P2 = blocPersonne($("p2"), 2);
 const ch1 = await selecteurChambre($("ch1"), { onChange: controle });
 let ch2 = null;
 const S = blocSejour($("sejour"), { onChange: controle });
+const majQui = quiDansQuelleChambre([$("qui-ch1"), $("qui-ch2")], [P1, P2], () => etat.config === "2d");
 
 choix($("config"), [["1", "Une personne"], ["2m", "Un couple dans une même chambre"], ["2d", "Un couple dans deux chambres"]], "1", async (v) => {
   etat.config = v; affiche($("p2"), !(v === "1")); affiche($("ch2-bloc"), !(v !== "2d"));
-  if (v === "2d" && !ch2) ch2 = await selecteurChambre($("ch2"), { etiquette: "Chambre de la personne 2", onChange: controle });
+  $("titre-ch").textContent = v === "2d" ? "Chambres" : "Chambre";
+  majQui();
+  if (v === "2d" && !ch2) ch2 = await selecteurChambre($("ch2"), { onChange: controle });
   controle();
 });
 choix($("origine"), [["prospect", "Oui, comme prospect chaud"], ["devis", "Oui, un devis a été fait"], ["aucun", "Non, première arrivée sans suivi"]], "aucun", (v) => {
@@ -85,7 +88,7 @@ finalisation($("fin"), "arrivee", () => {
   const v = c1 ? verifiePeriode(c1, s.entree, R.estCourt(s.type) ? s.fin : null) : null;
   const v2 = etat.config === "2d" && c2 ? verifiePeriode(c2, s.entree, R.estCourt(s.type) ? s.fin : null) : null;
   const erreurs = [
-    ...(c1 ? [] : ["Choisissez la chambre."]), ...(etat.config === "2d" && !c2 ? ["Choisissez la chambre de la personne 2."] : []),
+    ...(c1 ? [] : ["Choisissez la chambre."]), ...(etat.config === "2d" && !c2 ? ["Choisissez la chambre 2 (personne 2)."] : []),
     ...(etat.config === "2d" && c1 && c1 === c2 ? ["Deux chambres différentes pour un couple dans deux chambres."] : []),
     ...R.controlePersonne(p1), ...(p2 ? R.controlePersonne(p2).map((e) => "Personne 2 : " + e) : []),
     ...(p1.niveau ? [] : ["Niveau d'accompagnement de la personne 1 à choisir."]), ...(p2 && !p2.niveau ? ["Niveau d'accompagnement de la personne 2 à choisir."] : []),
@@ -96,7 +99,9 @@ finalisation($("fin"), "arrivee", () => {
   const alertes = personnes.some((p) => !p.naissance) ? ["Date de naissance non renseignée : à compléter ensuite dans Notion."] : [];
   return {
     erreurs, alertes,
-    lignes: [["Personne(s)", personnes.map((p) => R.nomFiche(p.nom, p.prenom)).join(" et ")], ["Chambre", libelleChambre(chambreParId(c1)) + (c2 && c2 !== c1 ? " et " + libelleChambre(chambreParId(c2)) : "")],
+    lignes: [["Personne(s)", personnes.map((p) => R.nomFiche(p.nom, p.prenom)).join(" et ")], ...(etat.config === "2d" && p2
+        ? [["Chambre 1", R.nomFiche(p1.nom, p1.prenom) + " : " + libelleChambre(chambreParId(c1))], ["Chambre 2", R.nomFiche(p2.nom, p2.prenom) + " : " + (c2 ? libelleChambre(chambreParId(c2)) : "à choisir")]]
+        : [["Chambre", libelleChambre(chambreParId(c1))]]),
       ["Type de séjour", s.type], ["Date d'entrée", dateFr(s.entree)], ...(R.estCourt(s.type) ? [["Date de fin", dateFr(s.fin)]] : []),
       ["Niveau d'accompagnement", personnes.map((p) => p.niveau).join(" / ")], ["Origine", { prospect: "Prospect chaud (passera en Converti)", devis: "Devis (passera en Accepté)", aucun: "Première arrivée sans suivi" }[etat.origine]]],
     corps: { personnes, prospectIds: etat.origine === "prospect" ? (couple ? etat.prospects : etat.prospects.slice(0, 1)) : [], devisId: etat.devis && !etat.devis.ancien ? etat.devis.id : null, devisAncienId: etat.devis && etat.devis.ancien ? etat.devis.id : null,

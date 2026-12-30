@@ -155,3 +155,15 @@ test("numéro d'occupation : même règle que l'automatisation Notion (ID auto -
     assert.notEqual(id, 10); // le numéro provisoire (OCC-0010) a bien été remplacé
   } finally { delete process.env.OCC_DECALAGE; process.env.OCC_NUMEROTATION = "max"; }
 });
+
+test("prospect couple dans deux chambres : chaque fiche vise sa propre chambre", async () => {
+  const c2 = cree("CHAMBRES", { "N° Ident.": { title: [{ text: { content: "RUEIL-02" } }] } });
+  const r = await envoie("prospect", { personnes: [{ nom: "durand", prenom: "luc" }, { nom: "durand", prenom: "eva" }], chambres: ["p1", c2.id], deuxChambres: true,
+    confiance: "Fort", typeSejour: "PERMANENT", delai: "Date précise", arrivee: futur(20) });
+  const j = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(j));
+  const fiches = Object.values(pages).filter((p) => p._base === "PROSPECTS").slice(-2);
+  assert.deepEqual(fiches.map((p) => p.properties["Chambres visées"].relation.map((x) => x.id)), [["p1"], [c2.id]]);
+  const refus = await envoie("prospect", { personnes: [{ nom: "a", prenom: "b" }, { nom: "a", prenom: "c" }], chambres: ["p1"], deuxChambres: true, confiance: "Fort", typeSejour: "PERMANENT", delai: "Date précise", arrivee: futur(20) });
+  assert.equal(refus.status, 422);
+});

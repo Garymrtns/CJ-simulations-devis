@@ -1,6 +1,6 @@
 // Module « Ajouter un prospect chaud » (création, ou reprise d'une fiche existante).
 import { garde, lienAide, affiche } from "/app/commun.js";
-import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, finalisation, api } from "/app/composants.js";
+import { page, $, esc, choix, aujourdhui, dateFr, R, parc, selecteurChambre, libelleChambre, chambreParId, blocPersonne, finalisation, api, quiDansQuelleChambre } from "/app/composants.js";
 
 const m = page(`
   <h1>Ajouter un prospect chaud</h1>
@@ -10,8 +10,8 @@ const m = page(`
     <p class="encadre info" id="repris" hidden></p></div>
   <div class="carte"><h2>Qui ?</h2><div class="choix" id="config"></div></div>
   <div class="carte" id="p1"></div><div class="carte" id="p2" hidden></div>
-  <div class="carte"><h2>Chambre visée</h2><div id="ch1"></div>
-    <p><button type="button" class="bouton second" id="ajout-ch2">Ajouter une deuxième chambre</button></p><div id="bloc-ch2" hidden><div id="ch2"></div><p><button type="button" class="bouton second" id="retire-ch2">Retirer la deuxième chambre</button></p></div>
+  <div class="carte"><h2 id="titre-ch">Chambre visée</h2><p class="qui-chambre" id="qui-ch1" hidden></p><div id="ch1"></div>
+    <p><button type="button" class="bouton second" id="ajout-ch2">Ajouter une autre chambre possible</button></p><div id="bloc-ch2" hidden><p class="qui-chambre" id="qui-ch2" hidden></p><div id="ch2"></div><p><button type="button" class="bouton second" id="retire-ch2">Retirer cette chambre</button></p></div>
     <div id="autres"></div></div>
   <div class="carte"><h2>Où en est-on ?</h2>
     <div class="champ"><label>Confiance dans la conversion</label><div class="choix" id="confiance"></div>
@@ -27,20 +27,36 @@ const m = page(`
 
 await garde("prospect");
 await parc();
-const etat = { origine: "nouveau", couple: false, confiance: "", prospect: null, devis: null };
+const etat = { origine: "nouveau", config: "1", couple: false, confiance: "", prospect: null, devis: null };
 const P1 = blocPersonne($("p1"), 1, { niveau: false, naissance: false, genre: false });
 const P2 = blocPersonne($("p2"), 2, { niveau: false, naissance: false, genre: false });
+const majQui = quiDansQuelleChambre([$("qui-ch1"), $("qui-ch2")], [P1, P2], () => etat.config === "2d");
 const opt = (l, vide) => `<option value="">${vide}</option>` + l.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
 $("type").innerHTML = opt(R.TYPES_SEJOUR.map((t) => [t, { PERMANENT: "Permanent", "TEST CJ": "Immersion (TEST CJ)", "TEMPO. CONVERTIBLE": "Temporaire convertible", "TEMPO. FERME": "Temporaire ferme" }[t]]), "Choisir un type de séjour");
 $("delai").innerHTML = opt(R.DELAIS.map(([l]) => [l, l]), "Choisir un délai");
 $("duree").innerHTML = opt(R.DUREES.map(([l]) => [l, l]), "Choisir une durée");
 const ch1 = await selecteurChambre($("ch1"), { onChange: () => autresProspects() });
 let ch2 = null;
-$("ajout-ch2").onclick = async () => { affiche($("bloc-ch2"), true); affiche($("ajout-ch2"), false); ch2 = await selecteurChambre($("ch2"), { etiquette: "Deuxième chambre" }); };
-// Se raviser : la deuxième chambre disparaît et n'est plus enregistrée.
-$("retire-ch2").onclick = () => { ch2 = null; $("ch2").innerHTML = ""; affiche($("bloc-ch2"), false); affiche($("ajout-ch2"), true); };
+const ouvreCh2 = async () => { if (!ch2) ch2 = await selecteurChambre($("ch2"), { etiquette: "Chambre", onChange: () => {} }); };
+const fermeCh2 = () => { ch2 = null; $("ch2").innerHTML = ""; };
+// Une personne ou couple dans une même chambre : une deuxième chambre est une autre possibilité, facultative et retirable.
+// Couple dans deux chambres : la deuxième chambre est celle de la personne 2, obligatoire.
+const majChambres = async () => {
+  const deux = etat.config === "2d";
+  $("titre-ch").textContent = deux ? "Chambres visées" : "Chambre visée";
+  if (deux) { affiche($("bloc-ch2"), true); affiche($("ajout-ch2"), false); affiche($("retire-ch2"), false); await ouvreCh2(); }
+  else { affiche($("retire-ch2"), true); if (!ch2) { affiche($("bloc-ch2"), false); affiche($("ajout-ch2"), true); } }
+  majQui();
+};
+$("ajout-ch2").onclick = async () => { affiche($("bloc-ch2"), true); affiche($("ajout-ch2"), false); await ouvreCh2(); };
+$("retire-ch2").onclick = () => { fermeCh2(); affiche($("bloc-ch2"), false); affiche($("ajout-ch2"), true); };
 
-choix($("config"), [["1", "Une personne"], ["2", "Un couple (deux fiches reliées)"]], "1", (v) => { etat.couple = v === "2"; affiche($("p2"), !(!etat.couple)); });
+choix($("config"), [["1", "Une personne"], ["2m", "Un couple dans une même chambre"], ["2d", "Un couple dans deux chambres"]], "1", async (v) => {
+  const quittaitDeux = etat.config === "2d";
+  etat.config = v; etat.couple = v !== "1"; affiche($("p2"), etat.couple);
+  if (quittaitDeux && v !== "2d") { fermeCh2(); affiche($("bloc-ch2"), false); } // c'était la chambre de la personne 2
+  await majChambres();
+});
 choix($("confiance"), R.CONFIANCE.map((c) => [c, c]), "", (v) => { etat.confiance = v; });
 choix($("origine"), [["liste", "Oui, il est déjà dans la liste"], ["devis", "Un devis a été fait"], ["nouveau", "Non, nouveau contact"]], "nouveau", (v) => {
   etat.origine = v; affiche($("bloc-recherche"), !(v === "nouveau")); $("q").value = ""; affiche($("res"), false);
@@ -109,7 +125,9 @@ finalisation($("fin"), "prospect", () => {
   const delai = $("delai").value, arrivee = delai === "Date précise" ? $("arrivee").value : R.arriveeAuPlusTard(aujourdhui(), delai);
   const erreurs = [
     ...(etat.prospect ? [] : R.controlePersonne(p1)), ...(p2 ? R.controlePersonne(p2).map((e) => "Personne 2 : " + e) : []),
-    ...(chambres.length ? [] : ["Choisissez au moins une chambre visée."]), ...(etat.confiance ? [] : ["Confiance à choisir."]),
+    ...(chambres.length ? [] : ["Choisissez au moins une chambre visée."]),
+    ...(etat.config === "2d" && !(ch2 && ch2.valeur()) ? ["Choisissez la chambre 2 (personne 2)."] : []),
+    ...(etat.config === "2d" && chambres.length === 2 && chambres[0] === chambres[1] ? ["Deux chambres différentes pour un couple dans deux chambres."] : []), ...(etat.confiance ? [] : ["Confiance à choisir."]),
     ...($("type").value ? [] : ["Type de séjour envisagé à choisir."]), ...(delai ? [] : ["Délai d'arrivée à choisir."]),
     ...(delai === "Date précise" && !R.estDate(arrivee) ? ["Date d'arrivée à saisir."] : []),
     ...(R.estDate(arrivee) && arrivee < aujourdhui() ? ["La date d'arrivée est déjà passée."] : []),
@@ -118,10 +136,12 @@ finalisation($("fin"), "prospect", () => {
   const noms = personnes.map((p) => p.titre || R.nomFiche(p.nom, p.prenom));
   return {
     erreurs,
-    lignes: [["Personnes", noms.join(" et ")], ["Chambres visées", chambres.map((id) => libelleChambre(chambreParId(id))).join(" et ")],
+    lignes: [["Personnes", noms.join(" et ")], ...(etat.config === "2d"
+        ? chambres.map((id, i) => ["Chambre " + (i + 1), (noms[i] || "Personne " + (i + 1)) + " : " + libelleChambre(chambreParId(id))])
+        : [["Chambres visées", chambres.map((id) => libelleChambre(chambreParId(id))).join(" ou ")]]),
       ["Confiance", etat.confiance], ["Type de séjour envisagé", $("type").value], ["Arrivée au plus tard", dateFr(arrivee)],
       ...(R.estCourt($("type").value) ? [["Durée", $("duree").value]] : []), ...(etat.devis ? [["Devis relié", etat.devis.titre]] : [])],
-    corps: { personnes, chambres, confiance: etat.confiance, typeSejour: $("type").value, delai, arrivee, duree: $("duree").value || null,
+    corps: { personnes, chambres, deuxChambres: etat.config === "2d", confiance: etat.confiance, typeSejour: $("type").value, delai, arrivee, duree: $("duree").value || null,
       commentaire: $("commentaire").value, devisId: etat.devis && !etat.devis.ancien ? etat.devis.id : null, devisTitre: etat.devis ? etat.devis.titre : null,
       dejaSuivi: etat.origine !== "nouveau", autresProspects: Object.fromEntries([...document.querySelectorAll("[data-autre]")].map((x) => [x.dataset.autre, x.value])) },
   };

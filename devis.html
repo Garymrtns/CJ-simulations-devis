@@ -329,7 +329,7 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
     <legend>Logement</legend>
     <div class="champ"><label for="maison">Maison</label><select id="maison"></select></div>
     <div class="champ"><label for="chambre1" id="lbl-ch1">Chambre</label><select id="chambre1"></select></div>
-    <div class="champ cache" id="bloc-ch2"><label for="chambre2">Chambre de la seconde personne</label><select id="chambre2"></select></div>
+    <div class="champ cache" id="bloc-ch2"><label for="chambre2" id="lbl-ch2">Chambre 2</label><select id="chambre2"></select></div>
     <p class="msg" id="avert"></p>
   </fieldset>
 
@@ -908,7 +908,10 @@ function interfaceDynamique(){
   $("bloc-occupation").classList.toggle("cache", !couple);
   const deux = couple && radio("occupation") === "separee";
   $("bloc-ch2").classList.toggle("cache", !deux);
-  $("lbl-ch1").textContent = deux ? "Chambre de la première personne" : "Chambre";
+  // Couple dans deux chambres : qui va dans quelle chambre (« Chambre 1 · NOM Prénom »).
+  const qui = (n) => [($(`nom${n}`).value || "").trim().toUpperCase(), ($(`prenom${n}`).value || "").trim()].filter(Boolean).join(" ") || (n === 1 ? "première personne" : "seconde personne");
+  $("lbl-ch1").textContent = deux ? "Chambre 1 · " + qui(1) : "Chambre";
+  $("lbl-ch2").textContent = "Chambre 2 · " + qui(2);
   $("bloc-frais").classList.toggle("cache", radio("modeFrais") !== "autre");
   $("bloc-dg").classList.toggle("cache", radio("dg") !== "autre");
   $("bloc-ci").classList.toggle("cache", radio("modeCi") !== "manuel");

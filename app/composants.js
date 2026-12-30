@@ -150,3 +150,21 @@ export function chercheOccupation(input, liste, quand, onPick) {
 
 export const page = (html) => { const m = document.createElement("main"); m.innerHTML = html; document.body.append(m); return m; };
 export { R, $, esc, api, choix, aujourdhui, dateFr, recap, message };
+
+/**
+ * Couple dans deux chambres : au-dessus de chaque choix de chambre, qui y va (« Chambre 1 · NOM Prénom »).
+ * cibles : éléments où écrire ; blocs : blocs personne (lit()) ; actif : () => booléen. Renvoie la fonction de mise à jour.
+ */
+export function quiDansQuelleChambre(cibles, blocs, actif) {
+  const maj = () => cibles.forEach((el, i) => {
+    const on = actif();
+    affiche(el, on);
+    if (!on) return;
+    const p = blocs[i] ? blocs[i].lit() : {};
+    const nom = [String(p.nom || "").trim().toUpperCase(), String(p.prenom || "").trim()].filter(Boolean).join(" ");
+    el.innerHTML = `<b>Chambre ${i + 1}</b> · ${esc(nom || "Personne " + (i + 1))}`;
+  });
+  document.addEventListener("input", maj);
+  maj();
+  return maj;
+}

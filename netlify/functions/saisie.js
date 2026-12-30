@@ -98,12 +98,16 @@ const PARCOURS = {
     if (arrivee < aujourdhui()) throw new Refus("La date d'arrivée au plus tard est déjà passée.");
     const sortie = R.estCourt(d.typeSejour) ? (d.duree ? R.finSejour(arrivee, d.duree) : d.sortie) : null;
     const couple = personnes.length === 2;
+    // Couple dans deux chambres : chaque fiche vise sa propre chambre (personne 1 → chambre 1, personne 2 → chambre 2).
+    const deuxChambres = couple && d.deuxChambres && (d.chambres || []).length === 2;
+    if (couple && d.deuxChambres && !deuxChambres) throw new Refus("Couple dans deux chambres : choisissez les deux chambres.");
+    if (deuxChambres && d.chambres[0] === d.chambres[1]) throw new Refus("Deux chambres différentes pour un couple dans deux chambres.");
     const ids = [], avant = d.avant || null;
-    for (const p of personnes) {
+    for (const [rang, p] of personnes.entries()) {
       const nom = p.prospectId ? p.titre : R.nomFiche(p.nom, p.prenom);
       const props = {
         Type: P.choix(await option("PROSPECTS", "Type", couple ? "Couple" : "Personne")),
-        "Chambres visées": P.liens(d.chambres), Confiance: P.choix(await option("PROSPECTS", "Confiance", d.confiance)),
+        "Chambres visées": P.liens(deuxChambres ? [d.chambres[rang]] : d.chambres), Confiance: P.choix(await option("PROSPECTS", "Confiance", d.confiance)),
         "Type de séjour envisagé": P.choix(await option("PROSPECTS", "Type de séjour envisagé", d.typeSejour)),
         "Délai annoncé": P.choix(await option("PROSPECTS", "Délai annoncé", d.delai)), "Arrivée au plus tard": P.date(arrivee),
         Durée: P.choix(await option("PROSPECTS", "Durée", R.estCourt(d.typeSejour) ? d.duree : null)), "Sortie estimée": P.date(sortie),
@@ -127,7 +131,7 @@ const PARCOURS = {
     const noms = ids.map((x) => x.nom);
     const chambresLib = await Promise.all((d.chambres || []).map(chambre));
     const lignes = [
-      ["Personnes", couple ? "Couple, deux fiches reliées" : "Une personne"], ["Chambres visées", chambresLib.map((c) => c.libelle).join(" et ") || "—"],
+      ["Personnes", couple ? "Couple, deux fiches reliées" : "Une personne"], ...(deuxChambres ? chambresLib.map((c, i) => ["Chambre " + (i + 1), `${ids[i] ? ids[i].nom : "Personne " + (i + 1)} : ${c.libelle}`]) : [["Chambres visées", chambresLib.map((c) => c.libelle).join(" ou ") || "—"]]),
       ["Confiance", d.confiance], ["Type de séjour", d.typeSejour], ["Arrivée", d.delai === "Date précise" ? "Date précise : " + fr(arrivee) : `${d.delai}, au plus tard le ${fr(arrivee)}`],
       ...(sortie ? [["Fin envisagée", fr(sortie)]] : []), ...(d.devisTitre ? [["Devis repris", d.devisTitre]] : []),
     ];
@@ -170,7 +174,9 @@ const PARCOURS = {
       titre: `${seniors.map((s) => s.nom).join(" et ")} ${couple ? "entrent" : "entre"} à ${ch.libelle}, le ${fr(p0.sejour.entree)}`,
       objet: [seniors.map((s) => s.nom).join(" et "), `${ch.maison}, ${ch.numero}`, fr(p0.sejour.entree)],
       lignes: [
-        { champ: "Maison et chambre", valeur: `${ch.libelle} (${ch.ident})` }, { champ: "Date d'entrée", valeur: fr(p0.sejour.entree) },
+        ...(couple && !memeChambre
+          ? await Promise.all(personnes.map(async (p, i) => { const c = await chambre(p.chambreId); return { champ: "Chambre " + (i + 1), valeur: `${seniors[i].nom} : ${c.libelle} (${c.ident})` }; }))
+          : [{ champ: "Maison et chambre", valeur: `${ch.libelle} (${ch.ident})` }]), { champ: "Date d'entrée", valeur: fr(p0.sejour.entree) },
         { champ: "Type de séjour", valeur: p0.sejour.type + (R.estCourt(p0.sejour.type) ? ", fin le " + fr(p0.sejour.fin) : "") },
         { champ: "Niveau d'accompagnement", valeur: personnes.map((p) => p.niveau || "inchangé").join(" / ") },
         { champ: "Origine", valeur: d.origine || "Première arrivée sans suivi" },

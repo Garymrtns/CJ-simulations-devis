@@ -79,3 +79,5 @@ textarea{min-height:84px;resize:vertical}
   .barre.ouvert nav{display:flex!important}
   .barre nav a{padding:12px 10px;font-size:15px;border-radius:10px}
 }
+.qui-chambre{margin:14px 0 6px;padding:8px 12px;border-radius:10px;background:var(--plan);color:var(--indigo-dark);font-size:14px}
+.qui-chambre:first-child{margin-top:0}
