@@ -149,8 +149,8 @@ export function chercheOccupation(input, liste, quand, onPick) {
   }, { quand }));
 }
 
-/** Page de module : lien de retour à l'accueil en tête (avec confirmation si une saisie n'est pas enregistrée). */
-export const page = (html) => { const m = document.createElement("main"); m.innerHTML = '<a class="retour-accueil" href="/">‹ Accueil</a>' + html; document.body.append(m); return m; };
+/** Page de module. Le retour à l'accueil se fait par le logo (confirmation si une saisie n'est pas enregistrée). */
+export const page = (html) => { const m = document.createElement("main"); m.innerHTML = html; document.body.append(m); return m; };
 export { R, $, esc, api, choix, aujourdhui, dateFr, recap, message };
 
 /**
