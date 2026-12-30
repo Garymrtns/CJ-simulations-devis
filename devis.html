@@ -22,6 +22,10 @@
   --ombre:0 1px 2px rgba(21,21,26,.06),0 8px 28px rgba(21,21,26,.09);
 }
 :root{color-scheme:light}
+/* Champs date sur iPhone : Safari leur donne une largeur minimale qui déborde de la colonne */
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;width:100%;min-height:42px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.grille-2>*,.duo>*{min-width:0}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--plan);color:var(--encre);font-family:Poppins,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -380,10 +384,8 @@ table.detail .precision{display:block;color:#7a7a7a;font-style:italic;font-size:
 
   <fieldset>
     <legend>Document</legend>
-    <div class="duo champ">
-      <div><label for="emission">Date d'émission</label><input type="date" id="emission"></div>
-      <div><label for="validite">Validité (jours)</label><input type="number" id="validite" value="30" min="1" max="120"></div>
-    </div>
+    <div class="champ"><label for="emission">Date d'émission</label><input type="date" id="emission"></div>
+    <input type="hidden" id="validite" value="30"><!-- validité fixe : 30 jours (décision du 30/12/2026) -->
     <div class="champ"><label for="commercial">Émis par</label><select id="commercial"></select></div>
     <label class="bascule" id="lbl-verso">
       <input type="checkbox" id="avecVerso" checked>

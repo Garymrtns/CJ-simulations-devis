@@ -81,3 +81,7 @@ textarea{min-height:84px;resize:vertical}
 }
 .qui-chambre{margin:14px 0 6px;padding:8px 12px;border-radius:10px;background:var(--plan);color:var(--indigo-dark);font-size:14px}
 .qui-chambre:first-child{margin-top:0}
+/* Champs date sur iPhone : Safari leur donne une largeur minimale qui déborde de la colonne */
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;width:100%;min-height:42px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.grille-2>*,.duo>*{min-width:0}
