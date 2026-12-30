@@ -47,7 +47,7 @@ async function lance(chemin, { panneCodir = false } = {}) {
   } finally { globalThis.fetch = avant; }
 }
 
-test("le PDF, le contenu de la page et l'e-mail à l'émettrice sont identiques à la production ; la ligne va dans la nouvelle base DEVIS", async () => {
+test("le PDF et le contenu de la page sont identiques à la production ; e-mail à l'émettrice avec le PDF ; la ligne va dans la nouvelle base DEVIS", async () => {
   const prod = await lance(versionProduction());
   const app = await lance(join(RACINE, "netlify/functions/devis.js"));
   assert.equal(prod.statut, 200); assert.equal(app.statut, 200);
@@ -74,14 +74,19 @@ test("le PDF, le contenu de la page et l'e-mail à l'émettrice sont identiques 
   const mailEmettrice = (r) => r.appels.filter((a) => a.url.includes("sendMail") && a.url.includes(encodeURIComponent("devis@chezjeannette.fr")));
   assert.equal(mailEmettrice(app).length, 1);
   const sansPdf = (c) => { const m = JSON.parse(c); m.message.attachments.forEach((x) => delete x.contentBytes); return m; };
-  assert.deepEqual(sansPdf(mailEmettrice(app)[0].corps), sansPdf(mailEmettrice(prod)[0].corps), "e-mail du devis à l'émettrice");
+  // E-mail à l'émettrice : même objet, mêmes destinataire et pièce jointe ; seul le texte a été mis à jour (statut « Créé »).
+  const mA = sansPdf(mailEmettrice(app)[0].corps).message, mP = sansPdf(mailEmettrice(prod)[0].corps).message;
+  assert.equal(mA.subject, mP.subject);
+  assert.deepEqual(mA.toRecipients, mP.toRecipients);
+  assert.deepEqual(mA.attachments, mP.attachments, "même PDF joint (nom et type)");
+  assert.match(mA.body.content, /statut « Créé »/);
 
   assert.equal(app.reponse.fichier, prod.reponse.fichier);
   assert.equal(app.reponse.pdf, true);
   assert.ok(app.reponse.pdfBase64.length > 1000 && Math.abs(app.reponse.pdfBase64.length - prod.reponse.pdfBase64.length) < 200, "PDF de même taille (seules les dates de fabrication diffèrent)");
 });
 
-test("seule différence : un e-mail CODIR en plus, depuis admin@", async () => {
+test("en plus : un e-mail d'information depuis admin@, avec le PDF joint", async () => {
   const prod = await lance(versionProduction());
   const app = await lance(join(RACINE, "netlify/functions/devis.js"));
   const mails = (r) => r.appels.filter((a) => a.url.includes("sendMail"));
@@ -92,6 +97,8 @@ test("seule différence : un e-mail CODIR en plus, depuis admin@", async () => {
   assert.match(m.subject, /^\[CJ\] Devis créé · BASILE Jeanne · Rueil-Malmaison, Chambre 2 · 3 618 €\/mois/);
   assert.deepEqual(m.toRecipients.map((x) => x.emailAddress.address), ["gary@chezjeannette.fr", "alexandre@chezjeannette.fr", "josephine@chezjeannette.fr"]);
   assert.equal(m.replyTo[0].emailAddress.address, "josephine@chezjeannette.fr");
+  const pdf = m.attachments.find((x) => x.contentType === "application/pdf");
+  assert.ok(pdf && pdf.name === app.reponse.fichier && pdf.contentBytes.length > 1000, "PDF du devis joint à l'e-mail d'information");
   assert.equal(app.reponse.notifCodir.envoye, true);
 });
 

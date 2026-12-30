@@ -66,3 +66,10 @@ Le format `saisie` est documenté en tête de `netlify/lib/notifications.js` (ty
 L'administrateur choisit lui-même, dans `/admin.html` › « E-mails d'information », les destinataires des e-mails envoyés à chaque saisie. Ordre de priorité : liste de l'administration, sinon variable Netlify `NOTIF_DESTINATAIRES`, sinon liste par défaut.
 
 L'alerte « nouvelle connexion » va uniquement aux administrateurs (variable `ADMINS`). Le pied des e-mails ne mentionne plus le CODIR : « envoyé aux personnes désignées par l'administrateur ».
+
+
+## Devis : e-mails avec le PDF (30/12/2026)
+
+- À la validation d'un devis, le PDF est envoyé par e-mail à la personne connectée (celle qui a validé), et aussi à la personne « Émis par » si c'est quelqu'un d'autre. Sans connexion Microsoft (mode mot de passe), seule la personne « Émis par » le reçoit, comme avant.
+- L'e-mail d'information « Devis créé » porte le PDF du devis en pièce jointe (au-delà d'environ 3,5 Mo, le PDF n'est pas joint ; il reste dans Notion).
+- Aucun de ces envois ne bloque l'enregistrement ni le téléchargement du PDF.

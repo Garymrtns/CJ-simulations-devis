@@ -23,8 +23,9 @@ export function saisieDepuisDevis(d, auteur, urlNotion, suites) {
   const aSavoir = [];
   if (d.forces) aSavoir.push("Montant saisi à la main sur ce devis (crédit d'impôt, frais ou dépôt) : à vérifier dans Notion.");
   if (!suites.pdfOk) aSavoir.push("Ligne créée dans Notion, mais le PDF n'a pas pu être joint.");
-  if (suites.email && suites.email.envoye) aSavoir.push(`PDF envoyé à ${auteur.nom || "l'émettrice"}, comme d'habitude.`);
-  else if (suites.email && suites.email.motif) aSavoir.push("PDF non envoyé par e-mail à l'émettrice : " + suites.email.motif + ".");
+  if (suites.pdfOk) aSavoir.push("Le PDF du devis est joint à cet e-mail.");
+  if (suites.email && suites.email.envoye) aSavoir.push(`PDF également envoyé à ${suites.email.a}.`);
+  if (suites.email && suites.email.motif) aSavoir.push("PDF non envoyé par e-mail : " + suites.email.motif + ".");
   return {
     type: "devis_cree",
     titre: `Devis pour ${d.titre}${lieu ? ", " + lieu : ""}`,

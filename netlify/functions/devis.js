@@ -1,4 +1,4 @@
-import { autorise } from "../lib/session.js";
+import { autorise, lisSession, configAuth } from "../lib/session.js";
 // netlify/functions/devis.js — V4
 // Reçoit la simulation telle que l'application l'a composée (lignes, mentions),
 // fabrique le PDF recto (simulation) verso (aides), le dépose dans la colonne « DEVIS PDF »
@@ -408,10 +408,10 @@ const echappe = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<
 async function envoieParEmail(d, destinataire, octets, nomFichier, urlNotion) {
   const recap = (d.recap || []).filter(([k]) => /Maison|Chambre|Séjour|Reste à charge|Total du séjour|Numéro/.test(k));
   const html = `<p>Bonjour ${echappe((destinataire.nom || "").split(" ")[0])},</p>
-<p>Voici le devis que vous venez de valider pour <b>${echappe((d.destinataire || []).join(", "))}</b>. Il est enregistré dans Notion au statut Brouillon.</p>
+<p>Voici le devis que vous venez de valider pour <b>${echappe((d.destinataire || []).join(", "))}</b>, en pièce jointe. Il est enregistré dans Notion au statut « Créé ».</p>
 <ul>${recap.map(([k, v]) => `<li><b>${echappe(k)} :</b> ${echappe(v)}</li>`).join("")}</ul>
 <p><a href="${echappe(urlNotion)}">Ouvrir la ligne dans Notion</a></p>
-<p style="color:#777;font-size:12px">Message automatique du simulateur de devis Chez Jeannette.</p>`;
+<p style="color:#777;font-size:12px">Message automatique de L'Application Chez Jeannette.</p>`;
   const jeton = await jetonGraph();
   const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(M365().expediteur)}/sendMail`, {
     method: "POST",
@@ -503,22 +503,31 @@ export default async (req) => {
       properties: proprietes,
       children: corpsDePage(d)
     });
-    // 3. L'e-mail à la personne « Émis par ». Un échec ici ne bloque ni la ligne ni le PDF.
+    // 3. L'e-mail avec le PDF : à la personne connectée (qui a validé le devis) et, si c'est quelqu'un d'autre,
+    // à la personne « Émis par ». Un échec ici ne bloque ni la ligne ni le PDF.
     let email = null, qui = { nom: "", email: null };
     if (d.commercialId) { try { qui = await adresseNotion(d.commercialId); } catch (e) { qui = { nom: "", email: null }; } }
-    if (!d.commercialId) email = { envoye: false, motif: "aucune personne choisie dans « Émis par »" };
-    else if (!octets) email = { envoye: false, motif: "pas de PDF à envoyer" };
+    const ca = configAuth();
+    const moi = ca.active ? await lisSession(req, ca).catch(() => null) : null;
+    const pour = [];
+    if (moi && moi.email) pour.push({ nom: moi.nom || "", email: moi.email });
+    if (qui.email && !pour.some((x) => x.email.toLowerCase() === qui.email.toLowerCase())) pour.push(qui);
+    if (!octets) email = { envoye: false, motif: "pas de PDF à envoyer" };
     else if (!m365Configure()) email = { envoye: false, motif: "envoi par e-mail pas encore configuré" };
+    else if (!pour.length) email = { envoye: false, motif: d.commercialId ? "adresse e-mail introuvable dans Notion pour " + (qui.nom || "cette personne") : "aucune adresse : personne connectée inconnue et « Émis par » vide" };
     else {
-      try {
-        if (!qui.email) email = { envoye: false, motif: "adresse e-mail introuvable dans Notion pour " + (qui.nom || "cette personne") };
-        else { await envoieParEmail(d, qui, octets, nomFichier, p.url); email = { envoye: true, a: qui.email }; }
-      } catch (e) { email = { envoye: false, motif: e.message }; }
+      const envoyes = [], ratés = [];
+      for (const x of pour) {
+        try { await envoieParEmail(d, x, octets, nomFichier, p.url); envoyes.push(x.email); }
+        catch (e) { ratés.push(x.email + " (" + e.message + ")"); }
+      }
+      email = envoyes.length ? { envoye: true, a: envoyes.join(" et "), ...(ratés.length ? { motif: "non envoyé à " + ratés.join(", ") } : {}) } : { envoye: false, motif: ratés.join(", ") };
     }
     // 4. L'e-mail d'information CODIR (L'Application). S'ajoute à l'envoi ci-dessus ;
     // ne lève jamais d'erreur et ne bloque ni la ligne ni le PDF.
     const notifCodir = await envoieNotification(
-      saisieDepuisDevis(d, qui, p.url, { pdfOk: Boolean(idFichier), email }));
+      saisieDepuisDevis(d, qui, p.url, { pdfOk: Boolean(idFichier), email }),
+      { piecesJointes: octets ? [{ name: nomFichier, contentType: "application/pdf", contentBytes: Buffer.from(octets).toString("base64") }] : [] });
     return Response.json({
       url: p.url, id: p.id, fichier: nomFichier, pdf: Boolean(idFichier), email, notifCodir,
       pdfBase64: octets ? Buffer.from(octets).toString("base64") : null,

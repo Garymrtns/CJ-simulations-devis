@@ -210,6 +210,10 @@ export async function envoieNotification(s, options = {}) {
         contentType: "image/png", contentId: "logo-cj", isInline: true, contentBytes: LOGO_EMAIL_PNG }],
     };
     if (s.auteur.email) message.replyTo = [{ emailAddress: { address: s.auteur.email, name: s.auteur.nom } }];
+    // Pièces jointes (ex. PDF du devis). Graph limite un envoi direct à environ 3 Mo de pièces jointes.
+    for (const pj of options.piecesJointes || []) {
+      if (pj && pj.contentBytes && pj.contentBytes.length < 3.5 * 1024 * 1024) message.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: pj.name, contentType: pj.contentType || "application/pdf", contentBytes: pj.contentBytes });
+    }
     const r = await f(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(c.expediteur)}/sendMail`, {
       method: "POST",
       headers: { authorization: "Bearer " + jeton.access_token, "content-type": "application/json" },
