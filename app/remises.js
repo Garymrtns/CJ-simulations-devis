@@ -35,7 +35,7 @@ const ecart = (/** @type {string} */ a, /** @type {string} */ b) => Math.round((
 
 /**
  * @typedef {{id?: string, depart: string, retour?: string|null, motif: string, annulee?: boolean}} Absence
- *   depart : dernier jour présent ; retour : jour du retour (présent). Aucun des deux ne compte.
+ *   depart : jour du départ (présent) ; retour : jour du retour (présent). Aucun des deux ne compte.
  * @typedef {{entree: string, sortie?: string|null}} Periode
  * @typedef {Record<string, {c: number, s: number, fc?: number|null, fs?: number|null}>} Detail
  *   par mois d'absence : jours déduits courses (c) et services (s), forfaits appliqués (fc, fs)
@@ -48,7 +48,7 @@ export const joursPleins = (/** @type {Absence} */ a) => (a.retour ? Math.max(0,
 export function controleAbsence(/** @type {any} */ a, /** @type {Periode|null} */ occ = null, /** @type {any[]} */ autres = []) {
   const e = [];
   if (!MOTIFS_ABSENCE.includes(a.motif)) e.push("Motif à choisir.");
-  if (!estDate(a.depart)) { e.push("Dernier jour de présence à saisir."); return e; }
+  if (!estDate(a.depart)) { e.push("Jour du départ à saisir."); return e; }
   if (a.retour && !estDate(a.retour)) e.push("Jour de retour invalide.");
   else if (a.retour && a.retour <= a.depart) e.push("Le retour doit être après le départ.");
   if (occ && a.depart < occ.entree) e.push("Le départ est avant l'entrée du colocataire dans la maison.");

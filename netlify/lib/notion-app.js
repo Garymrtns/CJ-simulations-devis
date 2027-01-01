@@ -39,7 +39,7 @@ export const COLONNES = {
   PROSPECTS: ["Prospect", "NOM", "Prénom(s)", "Type", "Chambres visées", "Confiance", "Statut", "Déjà suivi", "Commentaire", "Conjoint", "Type de séjour envisagé", "Durée", "Délai annoncé", "Arrivée au plus tard", "Sortie estimée", "Devis", "Prospect existant"],
   SAISIES: ["Saisie", "Statut saisie", "Message contrôle", "Notification CODIR envoyée", "Motif notification", "Seniors créés ou reliés", "Occupations créées", "Occupations modifiées", "Fiches prospect", "Date d'effet", "Raisons"],
   DEVIS: ["Nom", "Statut", "Occupation", "Chambre", "Niveau d'aide", "Prospect"],
-  ABSENCES: ["Absence", "OCCUPATION", "SENIORS", "Motif", "Dernier jour présent", "Jour de retour", "Statut", "Commentaire", "Saisi par"],
+  ABSENCES: ["Absence", "OCCUPATION", "SENIORS", "Motif", "Jour de départ", "Jour de retour", "Statut", "Commentaire", "Saisi par"],
   AJUSTEMENTS: ["Ajustement", "Mois facturé", "Maison", "Statut", "Régime", "OCCUPATION", "SENIORS", "ABSENCES", "Jours déduits courses", "Jours déduits services", "Courses calculées", "Services calculés", "Remise courses", "Remise services", "Détail du calcul", "Détail technique", "Commentaire", "Validé par", "Validé le", "Saisi dans XIMI le"],
 };
 

@@ -56,7 +56,7 @@ export async function monteDemo() {
   sejour("dupont", "TEST DUPONT Jeanne", 1, 1, "2026-08-20", 2171, 320);
   sejour("moreau", "TEST MOREAU Andrée", 1, 3, "2026-11-05", 1850, null);
   sejour("garnier", "TEST GARNIER Paul", 1, 6, "2026-12-11", 2171, 320);
-  const absence = (cle, motif, depart, retour) => { const o = pages[ids[cle]]; cree("ABSENCES", { Absence: T(`${pages[o.properties.SENIORS.relation[0].id].properties["NOM Prénom"].title[0].plain_text} · ${depart.split("-").reverse().join("/")}`), OCCUPATION: L(o.id), SENIORS: o.properties.SENIORS, Motif: S(motif), "Dernier jour présent": D(depart), "Jour de retour": D(retour), Statut: S(retour ? "Terminée" : "En cours"), Commentaire: X(""), "Saisi par": X("Démo") }); };
+  const absence = (cle, motif, depart, retour) => { const o = pages[ids[cle]]; cree("ABSENCES", { Absence: T(`${pages[o.properties.SENIORS.relation[0].id].properties["NOM Prénom"].title[0].plain_text} · ${depart.split("-").reverse().join("/")}`), OCCUPATION: L(o.id), SENIORS: o.properties.SENIORS, Motif: S(motif), "Jour de départ": D(depart), "Jour de retour": D(retour), Statut: S(retour ? "Terminée" : "En cours"), Commentaire: X(""), "Saisi par": X("Démo") }); };
   absence("petit", "Vacances", "2026-12-22", "2026-12-28"); // 5 jours pleins
   absence("bernard", "Hospitalisation", "2026-12-02", "2026-12-23"); // 20 jours pleins, ancien contrat
   absence("dupont", "Hospitalisation", "2026-12-10", null); // retour inconnu

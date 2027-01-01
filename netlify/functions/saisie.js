@@ -371,7 +371,7 @@ const PARCOURS = {
     for (const s of sejours) {
       const props = d.annuler ? { Statut: P.choix(await option("ABSENCES", "Statut", statut)) } : {
         Absence: P.titre(`${s.nom} · ${fr(saisie.depart)}`), Motif: P.choix(await option("ABSENCES", "Motif", saisie.motif)),
-        "Dernier jour présent": P.date(saisie.depart), "Jour de retour": P.date(saisie.retour), Statut: P.choix(await option("ABSENCES", "Statut", statut)), Commentaire: P.texte(d.commentaire),
+        "Jour de départ": P.date(saisie.depart), "Jour de retour": P.date(saisie.retour), Statut: P.choix(await option("ABSENCES", "Statut", statut)), Commentaire: P.texte(d.commentaire),
       };
       let page;
       if (s.avant) page = await majPage(s.avant.id, props);

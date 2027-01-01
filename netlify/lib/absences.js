@@ -9,7 +9,7 @@ export const debutSuivi = () => (A.estMois(process.env.REMISES_DEBUT) ? /** @typ
 
 /** @param {any} p */
 export const lisAbsence = (p) => ({
-  id: p.id, url: p.url, motif: lit(p, "Motif"), depart: lit(p, "Dernier jour présent"), retour: lit(p, "Jour de retour"),
+  id: p.id, url: p.url, motif: lit(p, "Motif"), depart: lit(p, "Jour de départ"), retour: lit(p, "Jour de retour"),
   annulee: lit(p, "Statut") === "Annulée", commentaire: lit(p, "Commentaire") || "", occupationId: (lit(p, "OCCUPATION") || [])[0] || null,
 });
 /** @param {string} occupationId */

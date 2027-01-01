@@ -13,7 +13,7 @@ moduleSejour({
     <div class="carte"><h2 id="t-form">Nouvelle absence</h2>
       <div id="b-saisie">
         <div class="champ"><label>Motif</label><div class="choix" id="motif"></div></div>
-        <div class="grille-2"><div class="champ"><label for="depart">Dernier jour présent dans la maison</label><input type="date" id="depart"></div>
+        <div class="grille-2"><div class="champ"><label for="depart">Jour du départ</label><input type="date" id="depart"></div>
           <div class="champ"><label>Le retour</label><div class="choix" id="retour-connu"></div></div>
           <div class="champ" id="b-retour" hidden><label for="retour">Jour du retour</label><input type="date" id="retour"></div></div>
         <p class="encadre info" id="duree" hidden></p>
@@ -41,7 +41,7 @@ moduleSejour({
     const n = a.retour ? A.joursPleins(a) : null;
     const avant = choisie || null;
     const ligne = (l, x, y) => (avant ? [l, x, y] : [l, y]);
-    return { erreurs, corps, lignes: [["Colocataire", etat.occ.senior.nom + (corps.conjointOccupationId ? " et son conjoint" : "")], ligne("Motif", avant && avant.motif, motif), ligne("Dernier jour présent", avant && dateFr(avant.depart), dateFr(a.depart)),
+    return { erreurs, corps, lignes: [["Colocataire", etat.occ.senior.nom + (corps.conjointOccupationId ? " et son conjoint" : "")], ligne("Motif", avant && avant.motif, motif), ligne("Jour du départ", avant && dateFr(avant.depart), dateFr(a.depart)),
       ligne("Jour du retour", avant && (avant.retour ? dateFr(avant.retour) : "Inconnu"), a.retour ? dateFr(a.retour) : "Inconnu"), ["Absence comptée", n == null ? "Au fur et à mesure, tant que le retour est inconnu" : jours(n)]],
       alertes: conj && choisie ? ["Le retour du conjoint se note séparément, sur sa propre absence."] : [] };
   },
