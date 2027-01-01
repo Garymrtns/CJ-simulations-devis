@@ -14,6 +14,8 @@ import { DS, P, notion, creePage, majPage, lit, option, verifieSchema, occupatio
 import { envoieNotification, proprietesJournal } from "../lib/notifications.js";
 import { viderCacheParc } from "./recherche.js";
 import * as R from "../../app/regles.js";
+import { controleAbsence, joursPleins } from "../../app/remises.js";
+import { absencesDuSejour } from "../lib/absences.js";
 
 const fr = (d) => (d ? d.split("-").reverse().join("/") : "—");
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -344,10 +346,53 @@ const PARCOURS = {
       journal: { "Occupations modifiées": P.liens(cible), "Fiches prospect": P.liens(d.prospectIds || []), "Date d'effet": P.date(o.entree), Raisons: P.texte(d.raison) },
     };
   },
+
+  /**
+   * Absence d'un colocataire : création, puis retour, correction ou annulation de la même absence.
+   * Le motif (donnée de santé en cas d'hospitalisation) reste dans la base ABSENCES : ni journal, ni e-mail.
+   */
+  async absence(d, suivi, auteur) {
+    const ids = [d.occupationId, d.absenceId ? null : d.conjointOccupationId].filter(Boolean);
+    refuse(ids.length ? [] : ["Choisissez d'abord le colocataire."]);
+    const saisie = { id: d.absenceId || null, motif: d.motif, depart: d.depart, retour: d.retour || null };
+    const sejours = [];
+    // Tous les contrôles avant la première écriture (couple : les deux séjours).
+    for (const id of ids) {
+      const o = await pageOcc(id);
+      const autres = await absencesDuSejour(id);
+      const avant = d.absenceId ? autres.find((a) => a.id === d.absenceId) : null;
+      if (d.absenceId && !avant) throw new Refus("Cette absence n'est pas rattachée à ce séjour.");
+      if (avant && avant.annulee) throw new Refus("Cette absence est déjà annulée.");
+      if (!d.annuler) refuse(controleAbsence(saisie, o, autres));
+      sejours.push({ o, avant, nom: o.seniors[0] ? await nomSenior(o.seniors[0]) : o.numero, maison: o.chambres[0] ? (await chambre(o.chambres[0])).libelle : "" });
+    }
+    const statut = d.annuler ? "Annulée" : saisie.retour && saisie.retour <= aujourdhui() ? "Terminée" : "En cours";
+    const liens = [];
+    for (const s of sejours) {
+      const props = d.annuler ? { Statut: P.choix(await option("ABSENCES", "Statut", statut)) } : {
+        Absence: P.titre(`${s.nom} · ${fr(saisie.depart)}`), Motif: P.choix(await option("ABSENCES", "Motif", saisie.motif)),
+        "Dernier jour présent": P.date(saisie.depart), "Jour de retour": P.date(saisie.retour), Statut: P.choix(await option("ABSENCES", "Statut", statut)), Commentaire: P.texte(d.commentaire),
+      };
+      let page;
+      if (s.avant) page = await majPage(s.avant.id, props);
+      else {
+        page = await creePage("ABSENCES", { ...props, OCCUPATION: P.liens([s.o.id]), SENIORS: P.liens(s.o.seniors), "Saisi par": P.texte(auteur.nom) });
+        suivi.cree.push(`absence ${s.nom}`);
+      }
+      liens.push({ libelle: sejours.length > 1 ? `Absence ${s.nom}` : "Absence", url: page.url });
+    }
+    const noms = sejours.map((s) => s.nom).join(" et "), verbe = d.annuler ? "annulée" : d.absenceId ? "mise à jour" : "enregistrée";
+    const jours = joursPleins(/** @type {any} */ (saisie));
+    return {
+      type: "absence", sansEmail: true, titre: `${noms} : absence ${verbe}` + (d.annuler ? "" : saisie.retour ? `, ${jours} jour${jours > 1 ? "s" : ""} plein${jours > 1 ? "s" : ""}` : ", retour à compléter"),
+      objet: [noms, sejours[0].maison, verbe], lignes: [], liens,
+      journal: { "Seniors créés ou reliés": P.liens(sejours.flatMap((s) => s.o.seniors)), "Occupations modifiées": P.liens(ids), "Date d'effet": P.date(saisie.depart || null) },
+    };
+  },
 };
 
-const BASES = { prospect: ["PROSPECTS"], arrivee: ["SENIORS", "OCCUPATIONS", "PROSPECTS", "DEVIS"], "modifier-arrivee": ["OCCUPATIONS"], transfert: ["OCCUPATIONS"], sejour: ["OCCUPATIONS"], depart: ["OCCUPATIONS"], annulation: ["OCCUPATIONS", "PROSPECTS", "DEVIS"] };
-const LIBELLES = { prospect: "Prospect chaud", arrivee: "Nouvelle arrivée", "modifier-arrivee": "Modification d'arrivée", transfert: "Transfert de chambre", sejour: "Modification de séjour", depart: "Départ", annulation: "Annulation d'arrivée" };
+const BASES = { prospect: ["PROSPECTS"], arrivee: ["SENIORS", "OCCUPATIONS", "PROSPECTS", "DEVIS"], "modifier-arrivee": ["OCCUPATIONS"], transfert: ["OCCUPATIONS"], sejour: ["OCCUPATIONS"], depart: ["OCCUPATIONS"], annulation: ["OCCUPATIONS", "PROSPECTS", "DEVIS"], absence: ["OCCUPATIONS", "ABSENCES"] };
+const LIBELLES = { prospect: "Prospect chaud", arrivee: "Nouvelle arrivée", "modifier-arrivee": "Modification d'arrivée", transfert: "Transfert de chambre", sejour: "Modification de séjour", depart: "Départ", annulation: "Annulation d'arrivée", absence: "Absence" };
 
 export default async (req) => {
   const module = new URL(req.url).pathname.split("/").pop();
@@ -363,7 +408,7 @@ export default async (req) => {
   let resultat;
   try {
     await verifieSchema([...BASES[module], "SAISIES"]);
-    resultat = await PARCOURS[module](d, suivi);
+    resultat = await PARCOURS[module](d, suivi, auteur);
   } catch (e) {
     if (e instanceof Refus || (e.name === "ValeurInconnue" && !suivi.cree.length && !suivi.occModifiees.length)) return Response.json({ erreur: e.message }, { status: 422 });
     // Échec en cours d'écriture : on dit ce qui existe déjà, au CODIR et à l'écran.
@@ -376,14 +421,15 @@ export default async (req) => {
     return Response.json({ erreur: deja.length ? "Enregistrement interrompu. Déjà créé : " + deja.join(", ") + ". Le CODIR est prévenu ; vérifiez dans Notion avant de recommencer." : "Notion indisponible, rien n'a été enregistré : " + e.message, partiel: deja }, { status: 502 });
   }
 
-  await viderCacheParc().catch(() => {});
+  if (!resultat.sansEmail) await viderCacheParc().catch(() => {});
   // Journal, puis e-mail CODIR, puis résultat de l'envoi sur la ligne du journal.
   let journal = null;
   try {
     journal = await creePage("SAISIES", { Saisie: P.titre(`${LIBELLES[module]} · ${resultat.objet.filter(Boolean).join(" · ")} · ${auteur.nom}`), "Statut saisie": P.choix(await option("SAISIES", "Statut saisie", "Traitée")), ...resultat.journal });
   } catch (e) { resultat.aSavoir = [...(resultat.aSavoir || []), "Ligne du journal non écrite : " + e.message]; }
   const numero = journal ? lit(journal, "N° saisie") : null;
-  const notif = await envoieNotification({ type: resultat.type, titre: resultat.titre, objet: resultat.objet, auteur, quand: new Date().toISOString(), lignes: resultat.lignes, aSavoir: resultat.aSavoir, liens: [...resultat.liens, ...(journal ? [{ libelle: "Journal", url: journal.url }] : [])], numeroSaisie: numero ? "S-" + String(numero).padStart(4, "0") : undefined });
+  const notif = resultat.sansEmail ? { envoye: false, motif: "pas d'e-mail pour ce type de saisie", sansEmail: true }
+    : await envoieNotification({ type: resultat.type, titre: resultat.titre, objet: resultat.objet, auteur, quand: new Date().toISOString(), lignes: resultat.lignes, aSavoir: resultat.aSavoir, liens: [...resultat.liens, ...(journal ? [{ libelle: "Journal", url: journal.url }] : [])], numeroSaisie: numero ? "S-" + String(numero).padStart(4, "0") : undefined });
   if (journal) await majPage(journal.id, proprietesJournal(notif)).catch(() => {});
   return Response.json({ ok: true, titre: resultat.titre, liens: resultat.liens, journal: journal && journal.url, notifCodir: notif });
 };

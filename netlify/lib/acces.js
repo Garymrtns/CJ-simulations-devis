@@ -11,7 +11,9 @@
  */
 import { getStore } from "@netlify/blobs";
 
-export const MODULES_IDS = ["devis", "prospect", "arrivee", "modifier-arrivee", "transfert", "sejour", "depart", "annulation"];
+export const MODULES_IDS = ["devis", "prospect", "arrivee", "modifier-arrivee", "transfert", "sejour", "depart", "annulation", "absence", "remises"];
+/** Absences et remises : fermés tant que leurs bases Notion ne sont pas branchées (NOTION_DS_ABSENCES, NOTION_DS_AJUSTEMENTS). */
+const branches = (env) => MODULES_IDS.filter((m) => !["absence", "remises"].includes(m) || (env.NOTION_DS_ABSENCES && env.NOTION_DS_AJUSTEMENTS));
 export const MODULES_DEFAUT = ["devis"];
 
 let magasin = null;
@@ -42,10 +44,10 @@ export async function fiche(email) { return (await stock().get(cle(email))) || n
 
 /** Modules ouverts à une personne. */
 export async function modulesDe(email, env = process.env) {
-  if (estAdmin(email, env)) return [...MODULES_IDS];
+  if (estAdmin(email, env)) return branches(env);
   const f = await fiche(email);
   const m = f && Array.isArray(f.modules) ? f.modules : MODULES_DEFAUT;
-  return MODULES_IDS.filter((x) => m.includes(x));
+  return branches(env).filter((x) => m.includes(x));
 }
 
 /** Enregistre une connexion. Renvoie la fiche et indique si c'est la toute première fois. */

@@ -38,6 +38,8 @@ export const MODULES = [
   { id: "sejour", libelle: "Modifier un séjour / prolonger", rubrique: "Vie du séjour", url: "/sejour.html" },
   { id: "depart", libelle: "Départ", rubrique: "Vie du séjour", url: "/depart.html" },
   { id: "annulation", libelle: "Annuler une arrivée prévue", rubrique: "Vie du séjour", url: "/annulation.html" },
+  { id: "absence", libelle: "Absence d'un colocataire", rubrique: "Vie du séjour", url: "/absence.html" },
+  { id: "remises", libelle: "Remises du mois", rubrique: "Facturation", url: "/remises.html" },
 ];
 const IDS = MODULES.map((m) => m.id);
 

@@ -47,6 +47,7 @@
 import { garde, esc, $ } from "/app/commun.js";
 const ICONES = {
   "Commercial": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+  "Facturation": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
   "Vie du séjour": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
 };
 const AIDE = {
@@ -58,6 +59,8 @@ const AIDE = {
   sejour: "Prolonger, changer le type de séjour",
   depart: "Enregistrer une sortie",
   annulation: "Une arrivée prévue n'aura pas lieu",
+  absence: "Noter un départ temporaire, puis le retour",
+  remises: "Contrôler les remises pour absence avant de facturer",
 };
 const moi = await garde(null);
 // Un seul module ouvert : pas d'accueil, on va directement au devis.

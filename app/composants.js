@@ -129,7 +129,7 @@ export function finalisation(el, module, prepare) {
       window.__saisieEnCours = false;
       el.querySelector(".carte").innerHTML = `<h2>Enregistré</h2><p class="encadre ok">✓ ${esc(r.titre)}</p>
         <p>${(r.liens || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.libelle)}</a>`).join(" · ")}</p>
-        <p style="font-size:13px;color:var(--sourdine)">${r.notifCodir && r.notifCodir.envoye ? "E-mail d'information envoyé au CODIR." : "E-mail CODIR non parti : noté dans le journal."}</p>
+        <p style="font-size:13px;color:var(--sourdine)">${r.notifCodir && r.notifCodir.sansEmail ? "" : r.notifCodir && r.notifCodir.envoye ? "E-mail d'information envoyé au CODIR." : "E-mail CODIR non parti : noté dans le journal."}</p>
         <div class="actions"><a class="bouton second" href="/">Retour à l'accueil</a><a class="bouton" href="${location.pathname}">Nouvelle saisie</a></div>`;
     } catch (e) {
       message(q("msg"), "erreur", e.message);
@@ -137,8 +137,8 @@ export function finalisation(el, module, prepare) {
     }
   };
   // Toute modification oblige à revérifier.
-  document.addEventListener("input", (e) => { if (!el.contains(e.target)) { corps = null; q("enregistrer").disabled = true; } }, true);
-  document.addEventListener("click", (e) => { if (!el.contains(e.target) && e.target.closest(".choix, main button")) { corps = null; q("enregistrer").disabled = true; } }, true);
+  document.addEventListener("input", (e) => { if (!el.contains(e.target)) { corps = null; if (q("enregistrer")) q("enregistrer").disabled = true; } }, true);
+  document.addEventListener("click", (e) => { if (!el.contains(e.target) && e.target.closest(".choix, main button")) { corps = null; if (q("enregistrer")) q("enregistrer").disabled = true; } }, true);
 }
 
 /** Recherche d'une occupation (séjour) + conjoint éventuel. */

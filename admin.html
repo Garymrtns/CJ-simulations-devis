@@ -54,7 +54,7 @@
 </main>
 <script type="module">
 import { garde, api, esc, $, message } from "/app/commun.js";
-const LIBELLES = { devis: "Devis", prospect: "Prospect chaud", arrivee: "Arrivée", "modifier-arrivee": "Modif. arrivée", transfert: "Transfert", sejour: "Séjour", depart: "Départ", annulation: "Annulation" };
+const LIBELLES = { devis: "Devis", prospect: "Prospect chaud", arrivee: "Arrivée", "modifier-arrivee": "Modif. arrivée", transfert: "Transfert", sejour: "Séjour", depart: "Départ", annulation: "Annulation", absence: "Absence", remises: "Remises" };
 const moi = await garde(null);
 if (!moi.admin) location.replace("/");
 const fr = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "jamais";

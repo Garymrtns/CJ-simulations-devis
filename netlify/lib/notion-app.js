@@ -22,12 +22,15 @@ export const DS = {
   SAISIES: ds("SAISIES", "42b70343-bf38-815e-9ff1-000be4855ddb"),
   DEVIS: ds("DEVIS", "44570343-bf38-81ee-89ad-000bc4dce927"), // base DEVIS de L'Application (29/12/2026)
   MAISONS: ds("MAISONS", "1fc70343-bf38-80c7-9835-000b6257ed39"),
+  // Absences et remises : pas d'identifiant par défaut tant que les bases de production n'existent pas.
+  ABSENCES: ds("ABSENCES", ""),
+  AJUSTEMENTS: ds("AJUSTEMENTS", ""),
   // Ancienne base DEVIS / SIMULATIONS : lue seulement (recherche « anciens devis »). "aucune" la désactive.
   DEVIS_ANCIEN: ds("DEVIS_ANCIEN", "2ae70343-bf38-802d-9627-000b5df4e3eb"),
 };
 
 /** Noms affichés des bases, pour les messages d'erreur. */
-export const NOMS_BASES = { SENIORS: "SENIORS", OCCUPATIONS: "OCCUPATIONS", CHAMBRES: "CHAMBRES", PROSPECTS: "PROSPECTS CHAUDS", SAISIES: "SAISIES COMMERCIALES", DEVIS: "DEVIS", MAISONS: "MAISONS PARTAGEES", DEVIS_ANCIEN: "DEVIS / SIMULATIONS" };
+export const NOMS_BASES = { SENIORS: "SENIORS", OCCUPATIONS: "OCCUPATIONS", CHAMBRES: "CHAMBRES", PROSPECTS: "PROSPECTS CHAUDS", SAISIES: "SAISIES COMMERCIALES", DEVIS: "DEVIS", MAISONS: "MAISONS PARTAGEES", ABSENCES: "ABSENCES", AJUSTEMENTS: "AJUSTEMENTS", DEVIS_ANCIEN: "DEVIS / SIMULATIONS" };
 
 /** Colonnes écrites par l'application, contrôlées au démarrage de chaque saisie. */
 export const COLONNES = {
@@ -36,6 +39,8 @@ export const COLONNES = {
   PROSPECTS: ["Prospect", "NOM", "Prénom(s)", "Type", "Chambres visées", "Confiance", "Statut", "Déjà suivi", "Commentaire", "Conjoint", "Type de séjour envisagé", "Durée", "Délai annoncé", "Arrivée au plus tard", "Sortie estimée", "Devis", "Prospect existant"],
   SAISIES: ["Saisie", "Statut saisie", "Message contrôle", "Notification CODIR envoyée", "Motif notification", "Seniors créés ou reliés", "Occupations créées", "Occupations modifiées", "Fiches prospect", "Date d'effet", "Raisons"],
   DEVIS: ["Nom", "Statut", "Occupation", "Chambre", "Niveau d'aide", "Prospect"],
+  ABSENCES: ["Absence", "OCCUPATION", "SENIORS", "Motif", "Dernier jour présent", "Jour de retour", "Statut", "Commentaire", "Saisi par"],
+  AJUSTEMENTS: ["Ajustement", "Mois facturé", "Maison", "Statut", "Régime", "OCCUPATION", "SENIORS", "ABSENCES", "Jours déduits courses", "Jours déduits services", "Courses calculées", "Services calculés", "Remise courses", "Remise services", "Détail du calcul", "Détail technique", "Commentaire", "Validé par", "Validé le", "Saisi dans XIMI le"],
 };
 
 let jeton = () => process.env.NOTION_APP_TOKEN || process.env.NOTION_TOKEN || "";
@@ -101,6 +106,7 @@ export const P = {
   titre: (t) => ({ title: [{ type: "text", text: { content: String(t || "").slice(0, 1900) } }] }),
   texte: (t) => ({ rich_text: t ? [{ type: "text", text: { content: String(t).slice(0, 1900) } }] : [] }),
   date: (d) => ({ date: d ? { start: d } : null }),
+  nombre: (n) => ({ number: n == null ? null : n }),
   case: (b) => ({ checkbox: Boolean(b) }),
   liens: (ids) => ({ relation: (ids || []).filter(Boolean).map((id) => ({ id })) }),
   choix: (o) => ({ select: o }),
