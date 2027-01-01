@@ -74,6 +74,14 @@ test("ancien contrat : confirmation exigée ; forfait manquant : validation refu
   assert.equal((await m.post("/api/remises", corps(f))).status, 422);
 });
 
+test("exception : ancien contrat traité comme un nouveau, validé sans confirmation", async () => {
+  m.pages[m.ids.bernard].properties["Règle absence"] = { type: "select", select: { name: "Nouveau contrat" } };
+  const l = ligne(await remises("2027-01"), "TEST BERNARD Lucie");
+  assert.equal(l.regime, "Nouveau contrat");
+  const r = await m.post("/api/remises", { action: "valider", mois: "2027-01", occupationId: l.occupationId, courses: l.courses, services: l.services, remiseCourses: l.courses, remiseServices: l.services });
+  assert.equal(r.status, 200);
+});
+
 test("droits : sans le module, ni lecture ni écriture ; bases non branchées, modules fermés", async () => {
   assert.equal((await m.get("/api/remises?mois=2027-01", "autre@exemple.fr")).status, 403);
   assert.equal((await m.get("/api/remises?sejour=" + m.ids.martin, "autre@exemple.fr")).status, 403);

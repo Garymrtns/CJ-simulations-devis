@@ -1,6 +1,6 @@
 // @ts-check
 // Absences et remises : lecture de Notion et calcul d'un mois de facturation. Aucune écriture ici.
-import { requete, lit, occupation, COLONNES_OCC } from "./notion-app.js";
+import { requete, lit, occupation, schema, COLONNES_OCC } from "./notion-app.js";
 import * as A from "../../app/remises.js";
 
 export const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -39,6 +39,8 @@ export async function moisDeFacturation(mois, parc) {
   // Fenêtre glissante de 6 mois : les corrections plus anciennes se font à la main.
   const six = A.decaleMois(mois, -6), depuis = six > debutSuivi() ? six : debutSuivi();
   const colonnesOcc = [...COLONNES_OCC, "Motif de sortie", "Services appliqués", "Courses appliquées"];
+  // Colonne facultative : exceptions à la règle de date (un ancien contrat traité comme un nouveau, ou l'inverse).
+  if ((await schema("OCCUPATIONS"))["Règle absence"]) colonnesOcc.push("Règle absence");
   const [occPages, absPages, ajuPages, seniors, chambres] = await Promise.all([
     requete("OCCUPATIONS", { or: [{ property: "Date Sortie", date: { is_empty: true } }, { property: "Date Sortie", date: { on_or_after: depuis + "-01" } }, { property: "Motif de sortie", select: { equals: "Transfert chambre" } }] }, undefined, 3000, colonnesOcc),
     requete("ABSENCES", { or: [{ property: "Jour de retour", date: { is_empty: true } }, { property: "Jour de retour", date: { on_or_after: depuis + "-01" } }] }, undefined, 3000),
@@ -48,7 +50,7 @@ export async function moisDeFacturation(mois, parc) {
   ]);
   const noms = new Map(seniors.map((s) => [s.id, lit(s, "NOM Prénom")]));
   const ch = new Map(chambres.map((c) => [c.id, c]));
-  const occs = occPages.map((p) => ({ ...occupation(p), motifSortie: lit(p, "Motif de sortie"), services: lit(p, "Services appliqués"), courses: lit(p, "Courses appliquées") })).filter((o) => o.entree && !(o.sortie && o.sortie === o.entree));
+  const occs = occPages.map((p) => ({ ...occupation(p), motifSortie: lit(p, "Motif de sortie"), regleAbsence: lit(p, "Règle absence"), services: lit(p, "Services appliqués"), courses: lit(p, "Courses appliquées") })).filter((o) => o.entree && !(o.sortie && o.sortie === o.entree));
   const parOcc = new Map(occs.map((o) => [o.id, o]));
   const absences = absPages.map(lisAbsence).filter((a) => a.depart && a.occupationId);
   const ajus = ajuPages.map(lisAjustement).filter((a) => a.occupationId && a.mois);
@@ -66,7 +68,7 @@ export async function moisDeFacturation(mois, parc) {
     const figees = ajustements.filter((a) => a.fige);
     const nom = o.seniors.map((s) => noms.get(s)).filter(Boolean).join(" et ") || o.numero || "Colocataire ?";
     const identite = { occupationId: id, seniors: o.seniors, nom, maison: c ? c.maison : "Maison à vérifier", chambre: c ? c.numero : "", numero: o.numero, forfaits: { courses: o.courses, services: o.services },
-      regime: A.regime(A.entreeOrigine(o, occs)), absences: siennes.filter((a) => !a.annulee).map(({ id, url, motif, depart, retour }) => ({ id, url, motif, depart, retour, jours: A.joursPleins({ motif: motif || "", depart, retour }) })) };
+      regime: A.regimeSejour(o, occs), absences: siennes.filter((a) => !a.annulee).map(({ id, url, motif, depart, retour }) => ({ id, url, motif, depart, retour, jours: A.joursPleins({ motif: motif || "", depart, retour }) })) };
     if (figees.some((a) => a.detail === null)) { lignes.push({ ...identite, statut: "Bloqué", ajustementId: null, erreur: "La colonne « Détail technique » d'une ligne validée a été modifiée dans Notion : calcul impossible." }); continue; }
     const calcul = (/** @type {any[]} */ accordees) => A.calculeRemise({ absences: /** @type {any} */ (siennes), occ: o, mois, accorde: accordees.map((a) => a.detail), forfaits: { courses: o.courses, services: o.services }, depuis });
     if (ligne && ligne.fige) {

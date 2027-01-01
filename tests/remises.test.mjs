@@ -75,6 +75,11 @@ test("ancien ou nouveau contrat : un transfert garde la date d'origine", () => {
   const a = { id: "a", entree: "2025-03-01", sortie: "2026-10-01", raisons: "Transfert vers Chambre 3", seniors: ["s"] }, b = { id: "b", entree: "2026-10-01", seniors: ["s"] };
   assert.equal(A.regime(A.entreeOrigine(b, [a, b])), "Ancien contrat");
   assert.equal(A.regime("2026-08-12"), "Nouveau contrat");
+  assert.equal(A.regimeSejour(b, [a, b]), "Ancien contrat");
+  // Exception notée sur le séjour : elle l'emporte sur la date, et suit un transfert de chambre.
+  const exc = { ...a, regleAbsence: "Nouveau contrat" };
+  assert.equal(A.regimeSejour(exc, [exc]), "Nouveau contrat");
+  assert.equal(A.regimeSejour(b, [exc, b]), "Nouveau contrat");
 });
 test("présence du mois", () => {
   assert.deepEqual(A.presence({ entree: "2026-12-11", sortie: null }, [abs("2026-12-20", "2026-12-26")], "2026-12", "2027-01-01"), { sejour: 21, absent: 5, present: 16 });

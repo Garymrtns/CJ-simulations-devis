@@ -17,6 +17,10 @@ Tout est dans `app/remises.js` (réglages en tête de fichier, dans `REGLES`). R
 
 À confirmer : seuil de 3 ou 4 jours, déduction dès le 1er jour, 1er ou 12 août 2026, division par les jours réels ou par 30, règle des anciens contrats. En attendant, un ancien contrat demande une confirmation explicite.
 
+## Exceptions
+
+Colonne facultative « Règle absence » dans OCCUPATIONS (« Nouveau contrat » ou « Ancien contrat »). Vide : la date d'entrée décide. Remplie : elle l'emporte, y compris après un transfert de chambre. Les exceptions se notent dans Notion, jamais dans le code.
+
 ## Limites connues
 
 - La date du contrat est déduite de la date d'entrée (un transfert de chambre garde la date d'origine).
@@ -30,7 +34,8 @@ Le motif d'absence reste dans la base ABSENCES : ni journal, ni e-mail. L'accès
 
 1. Créer ABSENCES et AJUSTEMENTS sur le modèle du bac à sable, reliées aux vraies bases OCCUPATIONS et SENIORS.
 2. Ajouter la connexion Notion de L'Application à ces deux bases.
-3. Définir `NOTION_DS_ABSENCES`, `NOTION_DS_AJUSTEMENTS` et `REMISES_DEBUT` (premier mois d'absence suivi, AAAA-MM).
-4. Ouvrir les modules aux personnes concernées dans Administration.
+3. Ajouter « Règle absence » à OCCUPATIONS et noter les exceptions.
+4. Définir `NOTION_DS_ABSENCES`, `NOTION_DS_AJUSTEMENTS` et `REMISES_DEBUT` (premier mois d'absence suivi, AAAA-MM).
+5. Ouvrir les modules aux personnes concernées dans Administration.
 
 Tests : `npm test`, puis `tests/absence-bac-a-sable.mjs` contre les bases de test.

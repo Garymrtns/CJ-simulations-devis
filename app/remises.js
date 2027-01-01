@@ -127,17 +127,25 @@ export function calculeRemise({ absences, occ, mois, accorde = [], forfaits, reg
 }
 export const euros = (/** @type {number|null|undefined} */ n) => (n == null ? "forfait manquant" : n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, " ") + " €");
 
-/** Date d'entrée d'origine : un transfert de chambre ne fait pas un nouveau contrat. */
-export function entreeOrigine(/** @type {any} */ occ, /** @type {any[]} */ toutes) {
+/** Séjours successifs d'une même personne, du plus récent au plus ancien : un transfert de chambre ne fait pas un nouveau contrat. */
+function chaine(/** @type {any} */ occ, /** @type {any[]} */ toutes) {
   let o = occ;
+  const suite = [occ];
   for (let garde = 0; garde < 20; garde++) {
     const prec = toutes.find((x) => x.id !== o.id && x.sortie === o.entree && x.entree < o.entree && (x.motifSortie === "Transfert chambre" || /^Transfert/.test(x.raisons || "")) && x.seniors.some((/** @type {string} */ s) => o.seniors.includes(s)));
     if (!prec) break;
-    o = prec;
+    o = prec; suite.push(o);
   }
-  return o.entree;
+  return suite;
 }
+/** Date d'entrée d'origine, avant les éventuels transferts de chambre. */
+export const entreeOrigine = (/** @type {any} */ occ, /** @type {any[]} */ toutes) => chaine(occ, toutes).at(-1).entree;
 export const regime = (/** @type {string} */ entree, regles = REGLES) => (entree >= regles.nouveauxContrats ? "Nouveau contrat" : "Ancien contrat");
+/** Régime d'un séjour : l'exception notée dans OCCUPATIONS (« Règle absence »), sinon la date d'entrée d'origine. */
+export function regimeSejour(/** @type {any} */ occ, /** @type {any[]} */ toutes, regles = REGLES) {
+  const suite = chaine(occ, toutes), exception = suite.find((o) => o.regleAbsence);
+  return exception ? exception.regleAbsence : regime(suite.at(-1).entree, regles);
+}
 
 /** Jours de présence et d'absence d'un séjour sur un mois (le jour de départ et le jour de retour comptent présents). */
 export function presence(/** @type {Periode} */ occ, /** @type {Absence[]} */ absences, /** @type {string} */ mois, /** @type {string} */ aujourdhui) {
