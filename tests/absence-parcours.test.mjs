@@ -35,7 +35,7 @@ test("couple : deux absences, une par séjour", async () => {
 test("préparer écrit une fois, valider fige, le mois suivant ne déduit pas deux fois", async () => {
   await m.post("/api/saisie/absence", { occupationId: m.ids.martin, motif: "Hospitalisation", depart: "2026-12-05", retour: "2026-12-26" });
   const d = await remises("2027-01"), l = ligne(d, "TEST MARTIN Jeanne");
-  assert.deepEqual([l.jc, l.js, l.courses, l.services, l.regime], [20, 5, 206.45, 105.05, "Nouveau contrat"]);
+  assert.deepEqual([l.jc, l.js, l.courses, l.services, l.regime], [20, 5, 206.45, 105.05, "Nouvelles règles"]);
   const p1 = await (await m.post("/api/remises", { action: "preparer", mois: "2027-01" })).json();
   assert.ok(p1.ecrites >= 1);
   assert.equal((await (await m.post("/api/remises", { action: "preparer", mois: "2027-01" })).json()).ecrites, 0);
@@ -64,22 +64,22 @@ test("absence corrigée après validation : écart annoncé, puis repris le mois
   assert.equal((await m.post("/api/remises", { action: "rouvrir", mois: "2027-01", occupationId: m.ids.martin })).status, 409);
 });
 
-test("ancien contrat : confirmation exigée ; forfait manquant : validation refusée", async () => {
+test("case cochée : anciennes règles ; forfait manquant : validation refusée", async () => {
   const d = await remises("2027-01"), a = ligne(d, "TEST BERNARD Lucie"), f = ligne(d, "TEST MOREAU Andrée");
   const corps = (l) => ({ action: "valider", mois: "2027-01", occupationId: l.occupationId, courses: l.courses, services: l.services, remiseCourses: l.courses, remiseServices: l.services });
-  assert.equal(a.regime, "Ancien contrat");
-  assert.equal((await m.post("/api/remises", corps(a))).status, 422);
-  assert.equal((await m.post("/api/remises", { ...corps(a), confirmeAncien: true })).status, 200);
+  assert.deepEqual([a.regime, a.jc, a.js, a.courses, a.services], ["Anciennes règles", 20, 20, 174.19, 385.16]);
+  assert.equal((await m.post("/api/remises", corps(a))).status, 200);
   assert.deepEqual(f.manque, ["Courses"]);
   assert.equal((await m.post("/api/remises", corps(f))).status, 422);
+  // Case décochée ensuite : ce qui est réglé n'est pas repris.
+  m.pages[m.pages[m.ids.bernard].properties.SENIORS.relation[0].id].properties["Anciennes règles absence"].checkbox = false;
+  assert.equal(ligne(await remises("2027-02"), "TEST BERNARD Lucie"), undefined);
 });
 
-test("exception : ancien contrat traité comme un nouveau, validé sans confirmation", async () => {
-  m.pages[m.ids.bernard].properties["Règle absence"] = { type: "select", select: { name: "Nouveau contrat" } };
+test("case décochée : nouvelles règles, quelle que soit la date d'entrée", async () => {
+  m.pages[m.pages[m.ids.bernard].properties.SENIORS.relation[0].id].properties["Anciennes règles absence"].checkbox = false;
   const l = ligne(await remises("2027-01"), "TEST BERNARD Lucie");
-  assert.equal(l.regime, "Nouveau contrat");
-  const r = await m.post("/api/remises", { action: "valider", mois: "2027-01", occupationId: l.occupationId, courses: l.courses, services: l.services, remiseCourses: l.courses, remiseServices: l.services });
-  assert.equal(r.status, 200);
+  assert.deepEqual([l.regime, l.jc, l.js], ["Nouvelles règles", 20, 5]);
 });
 
 test("droits : sans le module, ni lecture ni écriture ; bases non branchées, modules fermés", async () => {

@@ -29,7 +29,7 @@ const maisons = []; for (const n of ["DÉMO Rueil-Malmaison", "DÉMO Colombes"])
 const occ = {};
 for (const [cle, nom, m, ch, entree, services, courses] of [["martin", "DÉMO MARTIN Jeanne", 0, 2, "2026-09-15", 2171, 320], ["petit", "DÉMO PETIT Simone", 0, 4, "2026-10-01", 1850, 320], ["bernard", "DÉMO BERNARD Lucie", 0, 5, "2025-04-01", 1990, 270], ["dupont", "DÉMO DUPONT Jeanne", 1, 1, "2026-08-20", 2171, 320], ["moreau", "DÉMO MOREAU Andrée", 1, 3, "2026-11-05", 1850, null]]) {
   const c = await cree("CHAMBRES", { "N° Ident.": T(`DÉMO-${m + 1}-${ch}`), "N° CH.": { rich_text: [{ text: { content: "Chambre " + ch } }] }, "🏠 Maisons Partagées": L(maisons[m].id) });
-  const s = await cree("SENIORS", { "NOM Prénom": T(nom), "Niveau AIDE": S("AIDE 1") });
+  const s = await cree("SENIORS", { "NOM Prénom": T(nom), "Niveau AIDE": S("AIDE 1"), "Anciennes règles absence": { checkbox: cle === "bernard" } });
   occ[cle] = (await cree("OCCUPATIONS", { "N° OCC": T("OCC-DÉMO-" + ch), SENIORS: L(s.id), CHAMBRES: L(c.id), "Type Séjour": S("PERMANENT"), "Date Entrée": D(entree), "Services appliqués": { number: services }, ...(courses ? { "Courses appliquées": { number: courses } } : {}) })).id;
 }
 const absence = (corps) => appel(saisie, "/api/saisie/absence", corps);
@@ -46,12 +46,10 @@ if (!d.lignes) throw new Error(d.erreur);
 console.log(`Calcul du mois : ${d.ms} ms`);
 const l = de(d, "MARTIN"), base = A.joursDuMois(avant);
 egal([l.jc, l.js, l.courses, l.services], [20, 5, Math.round(32000 * 20 / base) / 100, Math.round(217100 * 5 * 0.3 / base) / 100], "20 jours de courses, 5 jours de services");
-egal(de(d, "BERNARD").regime, "Ancien contrat", "ancien contrat reconnu");
+egal([de(d, "BERNARD").regime, de(d, "BERNARD").js], ["Anciennes règles", 20], "case cochée : 30 % des services dès le 1er jour");
 egal(de(d, "MOREAU").manque, ["Courses"], "forfait manquant signalé");
 const p = await appel(remises, "/api/remises", { action: "preparer", mois }); egal(p.statut, 200, "lignes « À valider » écrites" + (p.erreur || "")); console.log(`Écriture : ${p.ecrites} lignes, ${p.ms} ms`);
 egal((await appel(remises, "/api/remises", { action: "preparer", mois })).ecrites, 0, "deuxième passage : rien à réécrire");
-await notion(`/pages/${occ.petit}`, { properties: { "Date Entrée": D("2025-06-01"), "Règle absence": S("Nouveau contrat") } }, "PATCH");
-egal(de(await lis(mois), "PETIT").regime, "Nouveau contrat", "exception : entrée ancienne, règle des nouveaux contrats");
 const v = await appel(remises, "/api/remises", { action: "valider", mois, occupationId: occ.martin, courses: l.courses, services: l.services, remiseCourses: l.courses, remiseServices: l.services });
 egal(v.statut, 200, "remise validée" + (v.erreur || ""));
 const [ligne] = await requete("AJUSTEMENTS", { property: "OCCUPATION", relation: { contains: occ.martin } });

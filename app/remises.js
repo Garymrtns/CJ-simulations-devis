@@ -15,12 +15,18 @@ export const REGLES = {
   joursServicesSansRemise: 15,
   tauxServices: 0.3,
   motifsServices: ["Hospitalisation"],
-  /** Contrats signés à partir de cette date : règle automatique. À confirmer : 1er ou 12 août. */
-  nouveauxContrats: "2026-08-12",
   /** "reels" : on divise par le nombre de jours du mois ; un nombre (30) : toujours ce nombre. À confirmer. */
   baseJours: /** @type {"reels" | number} */ ("reels"),
 };
 export const MOTIFS_ABSENCE = ["Hospitalisation", "Week-end famille", "Vacances", "Autre"];
+/**
+ * Anciennes règles, reprises de la formule du classeur de suivi 2026 (« contrats antérieurs ») :
+ * courses et 30 % des services dès le 1er jour plein, quel que soit le motif. À confirmer par Alexandre.
+ */
+export const REGLES_ANCIENNES = { ...REGLES, seuilCourses: 0, joursServicesSansRemise: 0, motifsServices: MOTIFS_ABSENCE };
+/** Case à cocher de SENIORS. Cochée : anciennes règles. Vide : nouvelles règles, pour tout le monde. */
+export const COCHE_ANCIENNES = "Anciennes règles absence";
+export const regime = (/** @type {boolean} */ anciennes) => (anciennes ? "Anciennes règles" : "Nouvelles règles");
 export const STATUTS_FIGES = ["Validé", "Saisi dans XIMI"];
 
 export const moisDe = (/** @type {string} */ iso) => iso.slice(0, 7);
@@ -37,8 +43,8 @@ const ecart = (/** @type {string} */ a, /** @type {string} */ b) => Math.round((
  * @typedef {{id?: string, depart: string, retour?: string|null, motif: string, annulee?: boolean}} Absence
  *   depart : jour du départ (présent) ; retour : jour du retour (présent). Aucun des deux ne compte.
  * @typedef {{entree: string, sortie?: string|null}} Periode
- * @typedef {Record<string, {c: number, s: number, fc?: number|null, fs?: number|null}>} Detail
- *   par mois d'absence : jours déduits courses (c) et services (s), forfaits appliqués (fc, fs)
+ * @typedef {Record<string, {c: number, s: number, fc?: number|null, fs?: number|null, a?: boolean}>} Detail
+ *   par mois d'absence : jours déduits courses (c) et services (s), forfaits appliqués (fc, fs), a : anciennes règles
  */
 
 /** Jours pleins d'une absence, sans le départ ni le retour. null si le retour est inconnu. */
@@ -94,22 +100,26 @@ export function cumule(/** @type {Detail[]} */ details, depuis = "0000-00") {
     y.c += x.c || 0; y.s += x.s || 0;
     if (y.fc == null && x.fc != null) y.fc = x.fc;
     if (y.fs == null && x.fs != null) y.fs = x.fs;
+    if (x.a) y.a = true;
   }
   return r;
 }
 
 /**
  * Remise à porter sur la facture d'un mois = ce qui est dû à date, moins ce qui a déjà été accordé.
- * @param {{absences: Absence[], occ: Periode, mois: string, accorde?: Detail[], forfaits: {courses: number|null, services: number|null}, regles?: typeof REGLES, depuis?: string}} p
+ * @param {{absences: Absence[], occ: Periode, mois: string, accorde?: Detail[], forfaits: {courses: number|null, services: number|null}, anciennes?: boolean, depuis?: string}} p
  */
-export function calculeRemise({ absences, occ, mois, accorde = [], forfaits, regles = REGLES, depuis = "0000-00" }) {
-  const du = cumule(absences.map((a) => joursDus(a, occ, mois, regles, depuis)), depuis), deja = cumule(accorde, depuis);
+export function calculeRemise({ absences, occ, mois, accorde = [], forfaits, anciennes = false, depuis = "0000-00" }) {
+  const selon = (/** @type {typeof REGLES} */ r) => cumule(absences.map((a) => joursDus(a, occ, mois, r, depuis)), depuis);
+  const nouveau = selon(REGLES), ancien = selon(REGLES_ANCIENNES), deja = cumule(accorde, depuis);
   /** @type {Detail} */
   const detail = {};
   const lignes = [], manque = new Set();
   let jc = 0, js = 0, courses = 0, services = 0;
-  for (const m of [...new Set([...Object.keys(du), ...Object.keys(deja)])].sort()) {
-    const d = du[m] || { c: 0, s: 0 }, x = deja[m] || { c: 0, s: 0 };
+  for (const m of [...new Set([...Object.keys(nouveau), ...Object.keys(ancien), ...Object.keys(deja)])].sort()) {
+    // Mois déjà régularisé : mêmes règles qu'à l'époque, même si la case a changé depuis.
+    const a = deja[m] ? !!deja[m].a : anciennes, regles = a ? REGLES_ANCIENNES : REGLES;
+    const d = (a ? ancien : nouveau)[m] || { c: 0, s: 0 }, x = deja[m] || { c: 0, s: 0 };
     const c = d.c - x.c, s = d.s - x.s;
     if (!c && !s) continue;
     // Mois déjà régularisé en partie : même forfait qu'à l'époque, même si le contrat a changé depuis.
@@ -118,7 +128,7 @@ export function calculeRemise({ absences, occ, mois, accorde = [], forfaits, reg
     if (c && fc == null) manque.add("Courses");
     if (s && fs == null) manque.add("Services");
     const mc = arrondi(((fc || 0) * c) / base), ms = arrondi(((fs || 0) * s * regles.tauxServices) / base);
-    detail[m] = { c, s, fc: fc ?? null, fs: fs ?? null };
+    detail[m] = { c, s, fc: fc ?? null, fs: fs ?? null, ...(a ? { a } : {}) };
     jc += c; js += s; courses += mc; services += ms;
     if (c) lignes.push(`Courses, ${libelleMois(m)} : ${c} jour${Math.abs(c) > 1 ? "s" : ""} × ${euros(fc)} / ${base} = ${euros(mc)}`);
     if (s) lignes.push(`Services, ${libelleMois(m)} : ${s} jour${Math.abs(s) > 1 ? "s" : ""} × ${euros(fs)} / ${base} × ${Math.round(regles.tauxServices * 100)} % = ${euros(ms)}`);
@@ -126,26 +136,6 @@ export function calculeRemise({ absences, occ, mois, accorde = [], forfaits, reg
   return { jc, js, courses: arrondi(courses), services: arrondi(services), detail, lignes, manque: [...manque], vide: !jc && !js };
 }
 export const euros = (/** @type {number|null|undefined} */ n) => (n == null ? "forfait manquant" : n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, " ") + " €");
-
-/** Séjours successifs d'une même personne, du plus récent au plus ancien : un transfert de chambre ne fait pas un nouveau contrat. */
-function chaine(/** @type {any} */ occ, /** @type {any[]} */ toutes) {
-  let o = occ;
-  const suite = [occ];
-  for (let garde = 0; garde < 20; garde++) {
-    const prec = toutes.find((x) => x.id !== o.id && x.sortie === o.entree && x.entree < o.entree && (x.motifSortie === "Transfert chambre" || /^Transfert/.test(x.raisons || "")) && x.seniors.some((/** @type {string} */ s) => o.seniors.includes(s)));
-    if (!prec) break;
-    o = prec; suite.push(o);
-  }
-  return suite;
-}
-/** Date d'entrée d'origine, avant les éventuels transferts de chambre. */
-export const entreeOrigine = (/** @type {any} */ occ, /** @type {any[]} */ toutes) => chaine(occ, toutes).at(-1).entree;
-export const regime = (/** @type {string} */ entree, regles = REGLES) => (entree >= regles.nouveauxContrats ? "Nouveau contrat" : "Ancien contrat");
-/** Régime d'un séjour : l'exception notée dans OCCUPATIONS (« Règle absence »), sinon la date d'entrée d'origine. */
-export function regimeSejour(/** @type {any} */ occ, /** @type {any[]} */ toutes, regles = REGLES) {
-  const suite = chaine(occ, toutes), exception = suite.find((o) => o.regleAbsence);
-  return exception ? exception.regleAbsence : regime(suite.at(-1).entree, regles);
-}
 
 /** Jours de présence et d'absence d'un séjour sur un mois (le jour de départ et le jour de retour comptent présents). */
 export function presence(/** @type {Periode} */ occ, /** @type {Absence[]} */ absences, /** @type {string} */ mois, /** @type {string} */ aujourdhui) {

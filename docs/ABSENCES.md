@@ -15,15 +15,19 @@ Tout est dans `app/remises.js` (réglages en tête de fichier, dans `REGLES`). R
 - Un mois déjà réglé garde son forfait, même si le contrat change.
 - Corrections automatiques sur 6 mois au plus.
 
-À confirmer : seuil de 3 ou 4 jours, déduction dès le 1er jour, 1er ou 12 août 2026, division par les jours réels ou par 30, règle des anciens contrats. En attendant, un ancien contrat demande une confirmation explicite.
+À confirmer : seuil de 3 ou 4 jours, déduction dès le 1er jour, division par les jours réels ou par 30, formule des anciennes règles.
 
-## Exceptions
+## Anciennes ou nouvelles règles
 
-Colonne facultative « Règle absence » dans OCCUPATIONS (« Nouveau contrat » ou « Ancien contrat »). Vide : la date d'entrée décide. Remplie : elle l'emporte, y compris après un transfert de chambre. Les exceptions se notent dans Notion, jamais dans le code.
+Case « Anciennes règles absence » dans SENIORS. Vide : nouvelles règles. Cochée : anciennes règles. La date d'entrée ne compte plus, et un transfert de chambre ne change rien.
+
+Anciennes règles : courses et 30 % des services dès le 1er jour plein, pour tous les motifs. C'est la formule du classeur de suivi 2026, à faire confirmer par Alexandre.
+
+Un mois déjà validé garde ses règles : cocher ou décocher la case ne reprend rien. Sans cette case dans SENIORS, le calcul s'arrête.
 
 ## Limites connues
 
-- La date du contrat est déduite de la date d'entrée (un transfert de chambre garde la date d'origine).
+- Le forfait utilisé est celui inscrit dans OCCUPATIONS au moment du calcul. Après une hausse de tarif, une absence du mois d'avant serait calculée au nouveau prix : il faudra un historique des forfaits.
 - Une absence qui traverse un transfert de chambre est à saisir en deux fois ; l'écran le signale.
 
 ## Données
@@ -34,7 +38,7 @@ Le motif d'absence reste dans la base ABSENCES : ni journal, ni e-mail. L'accès
 
 1. Créer ABSENCES et AJUSTEMENTS sur le modèle du bac à sable, reliées aux vraies bases OCCUPATIONS et SENIORS.
 2. Ajouter la connexion Notion de L'Application à ces deux bases.
-3. Ajouter « Règle absence » à OCCUPATIONS et noter les exceptions.
+3. Ajouter la case « Anciennes règles absence » à SENIORS et la cocher pour les colocataires concernés, AVANT d'ouvrir le module.
 4. Définir `NOTION_DS_ABSENCES`, `NOTION_DS_AJUSTEMENTS` et `REMISES_DEBUT` (premier mois d'absence suivi, AAAA-MM).
 5. Ouvrir les modules aux personnes concernées dans Administration.
 

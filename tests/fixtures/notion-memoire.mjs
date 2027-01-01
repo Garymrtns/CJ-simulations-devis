@@ -9,7 +9,7 @@ const { default: saisie } = await import("../../netlify/functions/saisie.js");
 const { default: remises } = await import("../../netlify/functions/remises.js");
 const { default: recherche, viderCacheParc } = await import("../../netlify/functions/recherche.js");
 
-const OPTIONS = { Motif: ["Hospitalisation", "Week-end famille", "Vacances", "Autre"], "Régime": ["Nouveau contrat", "Ancien contrat"], "Statut saisie": ["À traiter", "Traitée", "Bloquée"] };
+const OPTIONS = { Motif: ["Hospitalisation", "Week-end famille", "Vacances", "Autre"], "Régime": ["Nouvelles règles", "Anciennes règles"], "Statut saisie": ["À traiter", "Traitée", "Bloquée"] };
 const STATUTS = { ABSENCES: ["En cours", "Terminée", "Annulée"], AJUSTEMENTS: ["À valider", "Validé", "Saisi dans XIMI"] };
 const T = (t) => ({ title: [{ text: { content: t } }] }), X = (t) => ({ rich_text: [{ text: { content: t } }] }), L = (...ids) => ({ relation: ids.map((id) => ({ id })) }), D = (d) => ({ date: d ? { start: d } : null }), N = (n) => ({ number: n }), S = (s) => ({ select: { name: s } });
 const val = (p) => (p.title ? { type: "title", title: p.title.map((x) => ({ plain_text: x.text.content })) } : p.rich_text ? { type: "rich_text", rich_text: p.rich_text.map((x) => ({ plain_text: x.text.content })) }
@@ -36,7 +36,7 @@ export async function monteDemo() {
     pages[id] = { id, url: "https://www.notion.so/" + id, _base: b, created_time: new Date(1798000000000 + n * 1000).toISOString(), properties }; return pages[id]; };
   _remplaceClient(async (url, init) => {
     const u = new URL(url), corps = init.body ? JSON.parse(init.body) : null; let m;
-    if ((m = u.pathname.match(/^\/v1\/data_sources\/([^/]+)$/))) { const b = nomBase(m[1]), props = {}; for (const c of [...(COLONNES[b] || []), "N° CH.", "N° Ident."]) { const o = c === "Statut" ? STATUTS[b] : OPTIONS[c]; props[c] = { id: c, type: "x", ...(o ? { type: "select", select: { options: o.map((name) => ({ name })) } } : {}) }; } return Response.json({ properties: props }); }
+    if ((m = u.pathname.match(/^\/v1\/data_sources\/([^/]+)$/))) { const b = nomBase(m[1]), props = {}; for (const c of [...(COLONNES[b] || []), "N° CH.", "N° Ident.", "Anciennes règles absence"]) { const o = c === "Statut" ? STATUTS[b] : OPTIONS[c]; props[c] = { id: c, type: "x", ...(o ? { type: "select", select: { options: o.map((name) => ({ name })) } } : {}) }; } return Response.json({ properties: props }); }
     if ((m = u.pathname.match(/^\/v1\/data_sources\/([^/]+)\/query$/))) return Response.json({ results: structuredClone(Object.values(pages).filter((p) => p._base === nomBase(m[1]) && passe(p, corps.filter))), has_more: false });
     if (u.pathname === "/v1/pages") return Response.json(cree(nomBase(corps.parent.data_source_id), corps.properties));
     if ((m = u.pathname.match(/^\/v1\/pages\/([^/]+)$/))) { if (init.method === "PATCH") for (const [k, v] of Object.entries(corps.properties)) pages[m[1]].properties[k] = val(v); return Response.json(pages[m[1]]); }
@@ -47,7 +47,7 @@ export async function monteDemo() {
   const sejour = (cle, nom, maison, num, entree, services, courses, plus = {}) => {
     const c = cree("CHAMBRES", { "N° Ident.": T(`TEST-${maison}-${num}`), "N° CH.": X("Chambre " + num), "🏠 Maisons Partagées": L(maisons[maison].id) });
     c.properties.Maison = { type: "formula", formula: { type: "string", string: ["TEST Rueil-Malmaison", "TEST Colombes"][maison] } };
-    const s = cree("SENIORS", { "NOM Prénom": T(nom), "Niveau AIDE": S("AIDE 1") });
+    const s = cree("SENIORS", { "NOM Prénom": T(nom), "Niveau AIDE": S("AIDE 1"), "Anciennes règles absence": { checkbox: cle === "bernard" } });
     ids[cle] = cree("OCCUPATIONS", { "N° OCC": T("OCC-9" + String(n).padStart(3, "0")), SENIORS: L(s.id), CHAMBRES: L(c.id), "Type Séjour": S("PERMANENT"), "Date Entrée": D(entree), "Date Sortie": D(null), "Raisons de sortie": X(""), "Services appliqués": N(services), "Courses appliquées": N(courses), ...plus }).id;
   };
   sejour("martin", "TEST MARTIN Jeanne", 0, 2, "2026-09-15", 2171, 320);
@@ -58,7 +58,7 @@ export async function monteDemo() {
   sejour("garnier", "TEST GARNIER Paul", 1, 6, "2026-12-11", 2171, 320);
   const absence = (cle, motif, depart, retour) => { const o = pages[ids[cle]]; cree("ABSENCES", { Absence: T(`${pages[o.properties.SENIORS.relation[0].id].properties["NOM Prénom"].title[0].plain_text} · ${depart.split("-").reverse().join("/")}`), OCCUPATION: L(o.id), SENIORS: o.properties.SENIORS, Motif: S(motif), "Jour de départ": D(depart), "Jour de retour": D(retour), Statut: S(retour ? "Terminée" : "En cours"), Commentaire: X(""), "Saisi par": X("Démo") }); };
   absence("petit", "Vacances", "2026-12-22", "2026-12-28"); // 5 jours pleins
-  absence("bernard", "Hospitalisation", "2026-12-02", "2026-12-23"); // 20 jours pleins, ancien contrat
+  absence("bernard", "Hospitalisation", "2026-12-02", "2026-12-23"); // 20 jours pleins, anciennes règles
   absence("dupont", "Hospitalisation", "2026-12-10", null); // retour inconnu
   absence("moreau", "Week-end famille", "2026-12-18", "2026-12-24"); // forfait courses manquant
   absence("garnier", "Vacances", "2026-12-24", "2026-12-27"); // 2 jours : rien

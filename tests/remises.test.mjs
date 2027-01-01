@@ -71,15 +71,13 @@ test("contrôles de saisie", () => {
   assert.equal(A.controleAbsence(abs("2027-01-10", null), occ, [{ id: "x", ...abs("2027-01-05", "2027-01-10") }]).length, 0);
   assert.equal(A.controleAbsence({ ...abs("2027-01-10", null), motif: "Inventé" }, occ).length, 1);
 });
-test("ancien ou nouveau contrat : un transfert garde la date d'origine", () => {
-  const a = { id: "a", entree: "2025-03-01", sortie: "2026-10-01", raisons: "Transfert vers Chambre 3", seniors: ["s"] }, b = { id: "b", entree: "2026-10-01", seniors: ["s"] };
-  assert.equal(A.regime(A.entreeOrigine(b, [a, b])), "Ancien contrat");
-  assert.equal(A.regime("2026-08-12"), "Nouveau contrat");
-  assert.equal(A.regimeSejour(b, [a, b]), "Ancien contrat");
-  // Exception notée sur le séjour : elle l'emporte sur la date, et suit un transfert de chambre.
-  const exc = { ...a, regleAbsence: "Nouveau contrat" };
-  assert.equal(A.regimeSejour(exc, [exc]), "Nouveau contrat");
-  assert.equal(A.regimeSejour(b, [exc, b]), "Nouveau contrat");
+test("anciennes règles : dès le 1er jour, tous motifs ; un mois déjà réglé garde ses règles", () => {
+  // Exemple du classeur de suivi : 3 jours de vacances en octobre, 1 785,95 € de services, 320 € de courses.
+  const a = abs("2026-10-04", "2026-10-08", "Vacances"), forfaits = { courses: 320, services: 1785.95 };
+  const oct = calc(a, "2026-11", { anciennes: true, forfaits });
+  assert.deepEqual([oct.jc, oct.js, oct.courses, oct.services], [3, 3, 30.97, 51.85]);
+  assert.equal(calc(a, "2026-11", { forfaits }).vide, true); // nouvelles règles : sous le seuil
+  assert.equal(calc(a, "2026-12", { forfaits, accorde: [oct.detail] }).vide, true); // case décochée depuis
 });
 test("présence du mois", () => {
   assert.deepEqual(A.presence({ entree: "2026-12-11", sortie: null }, [abs("2026-12-20", "2026-12-26")], "2026-12", "2027-01-01"), { sejour: 21, absent: 5, present: 16 });

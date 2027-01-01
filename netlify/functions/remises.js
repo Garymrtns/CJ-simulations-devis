@@ -63,7 +63,6 @@ export default async (req) => {
       if (![rc, rs].every((n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) < 20000)) return erreur("Montant invalide.");
       const corrige = rc !== l.courses || rs !== l.services;
       if (corrige && !commentaire) return erreur("Expliquez en un mot pourquoi le montant calculé est corrigé.");
-      if (l.regime === "Ancien contrat" && !corps.confirmeAncien) return erreur("Ancien contrat : confirmez que la règle appliquée est la bonne.");
       const props = { ...(await proprietes(l, mois)), "Remise courses": P.nombre(rc), "Remise services": P.nombre(rs), Commentaire: P.texte(commentaire),
         Statut: P.choix(await option("AJUSTEMENTS", "Statut", "Validé")), "Validé par": P.texte(acces.utilisateur ? acces.utilisateur.nom : ""), "Validé le": P.date(aujourdhui()) };
       if (l.ajustementId) await majPage(l.ajustementId, props); else await creePage("AJUSTEMENTS", props);

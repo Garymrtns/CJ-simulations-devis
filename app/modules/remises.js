@@ -57,15 +57,14 @@ function dessine() {
 function carte(l) {
   const id = esc(l.occupationId), ouverte = l.statut === "À valider" && modifiable();
   if (l.erreur) return `<div class="carte"><h3>${esc(l.nom)}</h3><p class="encadre erreur">${esc(l.erreur)}</p></div>`;
-  const ancien = l.regime === "Ancien contrat", corrige = l.remiseCourses !== l.courses || l.remiseServices !== l.services;
+  const ancien = l.regime === "Anciennes règles", corrige = l.remiseCourses !== l.courses || l.remiseServices !== l.services;
   return `<div class="carte" data-id="${id}"><div class="remise"><div><h3>${esc(l.nom)}</h3><p style="margin:2px 0 8px;color:var(--texte2);font-size:14px">${esc(l.maison)}${l.chambre ? ", " + esc(l.chambre) : ""}</p></div><div class="total">${l.manque.length ? "À compléter" : montant(somme(l))}</div></div>
-    <span class="puce ${l.statut === "Saisi dans XIMI" ? "ok" : l.statut === "À valider" ? "attention" : ""}">${esc(l.statut)}</span>${ancien ? '<span class="puce attention">Ancien contrat</span>' : ""}${somme(l) < 0 ? '<span class="puce attention">Reprise d\'une remise</span>' : ""}
+    <span class="puce ${l.statut === "Saisi dans XIMI" ? "ok" : l.statut === "À valider" ? "attention" : ""}">${esc(l.statut)}</span>${ancien ? '<span class="puce attention">Anciennes règles</span>' : ""}${somme(l) < 0 ? '<span class="puce attention">Reprise d\'une remise</span>' : ""}
     <ul>${l.absences.map((a) => `<li>${esc(a.motif)} : départ le ${dateFr(a.depart)}, ${a.retour ? "retour le " + dateFr(a.retour) + " (" + a.jours + " j pleins)" : "retour inconnu"}</li>`).join("")}${l.lignes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     ${l.manque.length ? `<p class="encadre erreur">Forfait ${esc(l.manque.join(" et "))} absent du suivi de facturation. Complétez-le dans Notion, puis rechargez la page.</p>` : ""}
     ${corrige ? `<p class="encadre info">Montant corrigé (calcul : ${montant(l.courses + l.services)}).</p>` : ""}${!ouverte && l.commentaire ? `<p class="encadre info">${esc(l.commentaire)}</p>` : ""}
     ${l.ecartSuivant ? `<p class="encadre attention">L'absence a changé depuis la validation. Un écart de ${montant(l.ecartSuivant.courses + l.ecartSuivant.services)} passera sur une prochaine facture.</p>` : ""}
-    ${ouverte && !l.manque.length ? `${ancien ? `<label class="encadre attention" style="display:flex;gap:8px"><input type="checkbox" data-r="ancien" style="width:auto"> Calcul fait avec la règle des nouveaux contrats. Je confirme le montant pour cet ancien contrat.</label>` : ""}
-      <details class="corriger"><summary>Corriger le montant</summary><div class="grille-2"><div class="champ"><label>Remise courses (€)</label><input data-r="c" inputmode="decimal" value="${String(l.courses).replace(".", ",")}"></div>
+    ${ouverte && !l.manque.length ? `<details class="corriger"><summary>Corriger le montant</summary><div class="grille-2"><div class="champ"><label>Remise courses (€)</label><input data-r="c" inputmode="decimal" value="${String(l.courses).replace(".", ",")}"></div>
       <div class="champ"><label>Remise services (€)</label><input data-r="s" inputmode="decimal" value="${String(l.services).replace(".", ",")}"></div></div><div class="champ"><label>Pourquoi ?</label><input data-r="pourquoi" maxlength="300" value="${esc(l.commentaire)}"></div></details>` : ""}
     <div class="actions">${ouverte && !l.manque.length ? `<span></span><button type="button" class="bouton" data-a="valider">Valider la remise</button>` : ""}
       ${l.statut === "Validé" && modifiable() ? `<button type="button" class="bouton second" data-a="rouvrir">Rouvrir</button><button type="button" class="bouton" data-a="ximi">C'est saisi dans XIMI</button>` : ""}</div></div>`;
@@ -75,7 +74,7 @@ $("lignes").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-a]"); if (!b) return;
   const c = b.closest("[data-id]"), l = D.lignes.find((x) => x.occupationId === c.dataset.id), q = (r) => c.querySelector(`[data-r="${r}"]`);
   const corps = { action: b.dataset.a, mois: D.mois, occupationId: l.occupationId };
-  if (b.dataset.a === "valider") Object.assign(corps, { courses: l.courses, services: l.services, remiseCourses: nombre(q("c").value), remiseServices: nombre(q("s").value), commentaire: q("pourquoi").value, confirmeAncien: !!(q("ancien") && q("ancien").checked) });
+  if (b.dataset.a === "valider") Object.assign(corps, { courses: l.courses, services: l.services, remiseCourses: nombre(q("c").value), remiseServices: nombre(q("s").value), commentaire: q("pourquoi").value });
   b.disabled = true; affiche($("msg"), false);
   try { await api("/api/remises", corps); await charge(); } catch (x) { message($("msg"), "erreur", x.message); b.disabled = false; }
 });
